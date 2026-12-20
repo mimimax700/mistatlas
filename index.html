@@ -836,6 +836,29 @@ body{padding-bottom:max(28px,env(safe-area-inset-bottom))}
   function grantPermanentStatBonus(member,power=0,hp=0){if(!member)return {powerGain:0,hpGain:0};ensureMemberGrowthModel(member,data);const previous={power:member.power,maxHp:member.maxHp,hp:member.hp},powerCap=member.growthBasePower*MEMBER_PERMANENT_BONUS_CAP,hpCap=member.growthBaseMaxHp*MEMBER_PERMANENT_BONUS_CAP,powerGain=Math.max(0,Math.min(Number(power)||0,powerCap-(Number(member.growthPowerBonus)||0))),hpGain=Math.max(0,Math.min(Number(hp)||0,hpCap-(Number(member.growthHpBonus)||0)));member.growthPowerBonus=(Number(member.growthPowerBonus)||0)+powerGain;member.growthHpBonus=(Number(member.growthHpBonus)||0)+hpGain;syncMemberProportionalStats(member,data,previous);return {powerGain:member.power-previous.power,hpGain:member.maxHp-previous.maxHp};}
   function awardTeamBattleExperience(amount){const team=Array.isArray(data.team)?data.team:[],total=Math.max(0,Math.floor(Number(amount)||0));if(!team.length)return {members:0,total,activeIndex:0,activeXp:0,sharedXp:0,activeGrowth:{levels:0,powerGain:0,hpGain:0}};const activeIndex=Math.max(0,Math.min(team.length-1,Math.floor(Number(data.active)||0))),sharedXp=Math.floor(total/team.length),remainder=total-sharedXp*team.length,gains=Array(team.length).fill(sharedXp);for(let offset=0;offset<remainder;offset++)gains[(activeIndex+offset)%team.length]++;let activeGrowth={levels:0,powerGain:0,hpGain:0};team.forEach((member,index)=>{const growth=awardExperience(member,gains[index]);if(index===activeIndex)activeGrowth=growth;});return {members:team.length,total,activeIndex,activeXp:gains[activeIndex],sharedXp,activeGrowth};}
   function battleExperienceText(result){if(!result?.members)return "";const active=data.team[result.activeIndex];return `全队 ${result.members} 位伙伴分得经验：${active?.name||"当前伙伴"} +${result.activeXp}${result.members>1?`，其他伙伴各 +${result.sharedXp}`:""}。`;}
+  // 伙伴台词文字（partner-voice-lines.js）：技能/胜利必触发，普攻节流防刷屏
+  let battleVoiceState={encounter:null,attackLines:0,lastAttackLineAt:0};
+  function partnerVoiceLine(member,kind){
+    try{
+      const entry=window.PARTNER_VOICE_LINES?.[member?.id]?.[kind];
+      if(!entry)return "";
+      const lang=localStorage.getItem("mistatlas-language")==="en"?"en":"zh";
+      const line=entry[lang]||entry.zh||entry.en||"";
+      return typeof line==="string"?line:"";
+    }catch{return "";}
+  }
+  function partnerVoiceText(member,kind,now=Date.now(),random=Math.random){
+    const line=partnerVoiceLine(member,kind);
+    if(!line||!member)return "";
+    if(kind==="attack"){
+      if(battleVoiceState.encounter!==encounter)battleVoiceState={encounter,attackLines:0,lastAttackLineAt:0};
+      if(battleVoiceState.attackLines>=3||now-battleVoiceState.lastAttackLineAt<6000||random()>=0.35)return "";
+      battleVoiceState.attackLines+=1;battleVoiceState.lastAttackLineAt=now;
+    }
+    const english=localStorage.getItem("mistatlas-language")==="en";
+    const who=`${member.emoji?member.emoji+" ":""}${member.name||""}`;
+    return english?` 💬 ${who}: “${line}”`:` 💬 ${who}：「${line}」`;
+  }
   const RELEASE_SHELL_BASE={common:2,uncommon:3,rare:4,epic:5,legendary:6};
     const RELEASE_MILESTONES=[
       {count:3,traps:2,items:{},labelZh:"3 种不同物种：捕获网 +2",labelEn:"3 species released: +2 Capture Nets"},
@@ -1791,7 +1814,7 @@ create policy "Users update own game save" on public.game_saves for update to au
   function damageEnemy(amount){const incoming=Math.max(0,Math.ceil(Number(amount)||0)),absorbed=encounter?.isAbyss?Math.min(Number(encounter.abyssShield)||0,incoming):0;if(absorbed)encounter.abyssShield=Math.max(0,encounter.abyssShield-absorbed);const hpDamage=incoming-absorbed;if(encounter)encounter.hp=Math.max(0,encounter.hp-hpDamage);return{incoming,absorbed,hpDamage};}
   function applyBuddyEntrySkill(member,index){battleEntryAttackBuff={index:-1,amount:0};battleEntryDamageReduction=0;const effects={金:"锐金先机",木:"藤息回春",水:"潮雾掩护",火:"焰尾突袭",土:"岩门护阵"};let detail="";if(member.type==="金"){battleEntryAttackBuff={index,amount:.16};detail="下一次攻击伤害提高 16%。";}else if(member.type==="木"){const recipient=[...data.team].filter(ally=>ally.hp<ally.maxHp).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0]||member,amount=Math.min(recipient.maxHp-recipient.hp,Math.max(1,Math.ceil(recipient.maxHp*.12)));recipient.hp+=amount;detail=`${recipient.name}恢复 ${amount} 点体力。`;}else if(member.type==="水"){battleEntryDamageReduction=.18;detail="下次受到的敌方伤害降低 18%。";}else if(member.type==="火"){const damage=Math.max(3,Math.ceil(encounter.maxHp*.04));const dealt=damageEnemy(damage);detail=`先发攻击造成 ${damage} 点伤害。${dealt.absorbed?`护盾吸收 ${dealt.absorbed} 点。`:""}`;}else{battleGuardActive=true;detail="获得岩甲守护，下次受击伤害降低 30%。";}return `${effects[member.type]||"伙伴出场技"}：${detail}`;}
   function tickBattleSwitchCooldown(){if(battleSwitchCooldownTurns>0)battleSwitchCooldownTurns=Math.max(0,battleSwitchCooldownTurns-1);}
-  function switchBattleBuddy(index){if(!encounter||battleAnimating)return;const next=data.team[index];if(!next||index===data.active||Number(next.hp)<=0){if(next&&Number(next.hp)<=0)toast(`${next.name}需要先恢复体力才能出战。`);return;}if(battleSwitchCooldownTurns>0){toast(`换人还需等待 ${battleSwitchCooldownTurns} 次队友行动。`);return;}const previous=activeBuddy();data.active=index;battleSwitchCooldownTurns=2;battleGuardActive=false;const entryText=applyBuddyEntrySkill(next,index);battleEntryNotice=entryText;playFx("skill",next.type,next.id);$("battleLog").textContent=`${previous?.name||"伙伴"}回到队伍，${next.name}使出出场技「${entryText}」敌人趁机反击！`;if(encounter.hp<=0){battleAnimating=true;save();renderBattle();setTimeout(()=>{battleAnimating=false;if(encounter)win("battle");},420);return;}enemyTurn();if(!encounter)return;save();battleAnimating=true;renderBattle();}
+  function switchBattleBuddy(index){if(!encounter||battleAnimating)return;const next=data.team[index];if(!next||index===data.active||Number(next.hp)<=0){if(next&&Number(next.hp)<=0)toast(`${next.name}需要先恢复体力才能出战。`);return;}if(battleSwitchCooldownTurns>0){toast(`换人还需等待 ${battleSwitchCooldownTurns} 次队友行动。`);return;}const previous=activeBuddy();data.active=index;battleSwitchCooldownTurns=2;battleGuardActive=false;const entryText=applyBuddyEntrySkill(next,index);battleEntryNotice=entryText;playFx("skill",next.type,next.id);$("battleLog").textContent=`${previous?.name||"伙伴"}回到队伍，${next.name}使出出场技「${entryText}」敌人趁机反击！`+partnerVoiceText(next,"attack");if(encounter.hp<=0){battleAnimating=true;save();renderBattle();setTimeout(()=>{battleAnimating=false;if(encounter)win("battle");},420);return;}enemyTurn();if(!encounter)return;save();battleAnimating=true;renderBattle();}
   function advantage(attacker, defender) {
     const overcomes={"木":"土","土":"水","水":"火","火":"金","金":"木"};
     if(overcomes[attacker]===defender)return 1.4;
@@ -1837,7 +1860,7 @@ create policy "Users update own game save" on public.game_saves for update to au
     window.GameAudio?.playImpact(isUltimate?"ultimate":isBurst?"burst":isCombo?"combo":isSkill?"skill":"attack",buddy.type);
     window.GameAudio?.speakPartner(buddy.id,isUltimate||isBurst||isCombo||isSkill?"skill":"attack",buddy.type);
     const moveName=isUltimate?branch.ultimate.name:(characterSkills[buddy.id]||defaultCharacterSkills)[move]||"伙伴专属技能",hitText=isCombo?`（${hits.join(" + ")}）`:"",ultText=isUltimate&&branch.ultimate.heal>0?` 恢复${Math.round(branch.ultimate.heal*100)}%最大体力！`:isUltimate&&branch.ultimate.guard>0?"并为下一次受击减伤！":"",fxDescription=characterBattleFX[buddy.id]?.[move]||"";
-    $("battleLog").textContent=`${buddy.name}使出${moveName}${hitText}，造成 ${damage} 点伤害！${enemyDamageResult.absorbed?`晶岩护盾吸收 ${enemyDamageResult.absorbed} 点。` : ""}${entryAttackBonus?`出场技余势，攻击提高 ${Math.round(entryAttackBonus*100)}%。`:""}${resonance.attack?`同属性装备共鸣，攻击提高 ${Math.round(resonance.attack*100)}%。`:""}${weakenedByWater?"潮汐压制使本次攻击减弱。":""}${guardReduction<1?"对手以岩甲抵消了部分伤害。":""}${strong?`五行克制！效果拔群！${elementalEdge?` ${elementalEdge}`:""}`:weak?"对方属性克制你，伤害减轻。":""}${supported?"队友相生助力，攻击提高15%！":""}${ultText}${fxDescription?`【专属演出】${fxDescription}`:""}`;
+    $("battleLog").textContent=`${buddy.name}使出${moveName}${hitText}，造成 ${damage} 点伤害！${enemyDamageResult.absorbed?`晶岩护盾吸收 ${enemyDamageResult.absorbed} 点。` : ""}${entryAttackBonus?`出场技余势，攻击提高 ${Math.round(entryAttackBonus*100)}%。`:""}${resonance.attack?`同属性装备共鸣，攻击提高 ${Math.round(resonance.attack*100)}%。`:""}${weakenedByWater?"潮汐压制使本次攻击减弱。":""}${guardReduction<1?"对手以岩甲抵消了部分伤害。":""}${strong?`五行克制！效果拔群！${elementalEdge?` ${elementalEdge}`:""}`:weak?"对方属性克制你，伤害减轻。":""}${supported?"队友相生助力，攻击提高15%！":""}${ultText}${fxDescription?`【专属演出】${fxDescription}`:""}`+partnerVoiceText(buddy,(isSkill||isCombo||isBurst||isUltimate)?"skill":"attack");
     if (encounter.hp<=0) { battleAnimating=true;save();renderBattle();setTimeout(()=>{battleAnimating=false;if(encounter)win("battle");},isCombo?760:600);return; }
     tickBattleSwitchCooldown();enemyTurn(); if(!encounter)return; save(); battleAnimating=true; renderBattle();
   }
@@ -1879,7 +1902,7 @@ create policy "Users update own game save" on public.game_saves for update to au
       battleActionEffect={player:{type:target.type,move:"dodge",hits:1,matchup:counterRelation>1?"strong":counterRelation<1?"weak":""}};
       playFx("dodge",target.type,target.id);
       window.GameAudio?.playImpact("dodge",target.type);
-      $("battleLog").textContent=`${target.name}极限闪避成功！抓住破绽反击，造成 ${counter} 点伤害！${counterDamageResult.absorbed?`护盾吸收 ${counterDamageResult.absorbed} 点。` : ""}${tactic.healed?`${encounter.name}藤息恢复 ${tactic.healed} 点体力。`:""}${counterRelation>1?"五行克制，反击更有力！":counterRelation<1?"对方属性克制你，反击伤害减轻。":""}${counterSynergy>1?"队友相生助力！":""}${tactic.guard?"对方岩甲守势已展开。":""}`;
+      $("battleLog").textContent=`${target.name}极限闪避成功！抓住破绽反击，造成 ${counter} 点伤害！${counterDamageResult.absorbed?`护盾吸收 ${counterDamageResult.absorbed} 点。` : ""}${tactic.healed?`${encounter.name}藤息恢复 ${tactic.healed} 点体力。`:""}${counterRelation>1?"五行克制，反击更有力！":counterRelation<1?"对方属性克制你，反击伤害减轻。":""}${counterSynergy>1?"队友相生助力！":""}${tactic.guard?"对方岩甲守势已展开。":""}`+partnerVoiceText(target,"attack");
     }else{
       battleActionEffect={enemy:{type:encounter.type,move:tactic.move,matchup:pending.factor>1?"strong":pending.factor<1?"weak":""}};
       const actualHit=Math.min(target.hp,pending.hit);target.hp=Math.max(0,target.hp-pending.hit);const abyssLeech=encounter.isAbyss&&encounter.abyssAffix==="leech"?Math.min(encounter.maxHp-encounter.hp,Math.ceil(actualHit*(encounter.leechRatio||.16))):0;if(abyssLeech>0)encounter.hp+=abyssLeech;if(tactic.weaken)battlePlayerWeakened=true;
@@ -1901,8 +1924,9 @@ create policy "Users update own game save" on public.game_saves for update to au
   function win(kind) {
     battleQtePending=null;clearBattleClimax();setMusicMode("explore");
     const wild=encounter;
+    const victoryVoice=partnerVoiceText(activeBuddy(),"victory");
     if(kind==="catch"&&Number(wild?.hp)<=0)kind="battle";
-    if(wild?.isAbyss){const winner=activeBuddy();if(kind!=="catch"&&winner)window.GameAudio?.speakPartner(winner.id,"victory",winner.type);playFx("win",wild.type,wild.id);const floor=Math.min(ABYSS_MAX_FLOOR,Math.max(1,Number(wild.abyssFloor)||1)),buddy=activeBuddy(),reward=5+Math.min(95,floor*2),xp=8+floor*2,affixBonus={rage:2,shield:4,leech:3}[wild.abyssAffix]||0,essenceReward=5+floor*2+affixBonus+(wild.abyssBoss?10+floor:0);data.abyssEssence=Math.max(0,Number(data.abyssEssence)||0)+essenceReward;const gearReward=wild.abyssBoss?grantAbyssBossGear(wild,floor):"",teamGrowth=awardTeamBattleExperience(xp),growth=teamGrowth.activeGrowth,levelText=levelUpMessage(buddy,growth),shareText=battleExperienceText(teamGrowth);data.shells+=reward;buddy.hp=Math.min(buddy.maxHp,buddy.hp+Math.ceil(buddy.maxHp*.2));if(floor%5===0)data.team.filter(member=>member.hp>0).forEach(member=>member.hp=Math.min(member.maxHp,member.hp+Math.ceil(member.maxHp*.12)));data.abyssFloor=Math.min(ABYSS_MAX_FLOOR,floor+1);if(floor>=ABYSS_MAX_FLOOR){data.abyssRun={...(data.abyssRun||{startedAt:new Date().toISOString()}),floor:ABYSS_MAX_FLOOR};const record=finishAbyssRun("all-clear");encounter=null;showAbyssEndResult(record,"你已征服无尽深渊");render();return;}data.abyssRun={...(data.abyssRun||{startedAt:new Date().toISOString()}),floor:data.abyssFloor};save();showResult("abyss-win",`第 ${floor} 层胜利！${floor%5===0?"守门者已击退，全队获得少量休整。":""}${shareText}${levelText}获得 ${reward} 枚贝壳。获得深渊晶屑 ×${essenceReward}（含词缀难度加成）${gearReward?`，并获得保底装备：${gearReward}`:""}。${floor+1<=ABYSS_MAX_FLOOR?`下一层第 ${data.abyssFloor} 层已解锁。` : ""}体力不会自动补满。`);encounter=null;render();return;}
+    if(wild?.isAbyss){const winner=activeBuddy();if(kind!=="catch"&&winner)window.GameAudio?.speakPartner(winner.id,"victory",winner.type);playFx("win",wild.type,wild.id);const floor=Math.min(ABYSS_MAX_FLOOR,Math.max(1,Number(wild.abyssFloor)||1)),buddy=activeBuddy(),reward=5+Math.min(95,floor*2),xp=8+floor*2,affixBonus={rage:2,shield:4,leech:3}[wild.abyssAffix]||0,essenceReward=5+floor*2+affixBonus+(wild.abyssBoss?10+floor:0);data.abyssEssence=Math.max(0,Number(data.abyssEssence)||0)+essenceReward;const gearReward=wild.abyssBoss?grantAbyssBossGear(wild,floor):"",teamGrowth=awardTeamBattleExperience(xp),growth=teamGrowth.activeGrowth,levelText=levelUpMessage(buddy,growth),shareText=battleExperienceText(teamGrowth);data.shells+=reward;buddy.hp=Math.min(buddy.maxHp,buddy.hp+Math.ceil(buddy.maxHp*.2));if(floor%5===0)data.team.filter(member=>member.hp>0).forEach(member=>member.hp=Math.min(member.maxHp,member.hp+Math.ceil(member.maxHp*.12)));data.abyssFloor=Math.min(ABYSS_MAX_FLOOR,floor+1);if(floor>=ABYSS_MAX_FLOOR){data.abyssRun={...(data.abyssRun||{startedAt:new Date().toISOString()}),floor:ABYSS_MAX_FLOOR};const record=finishAbyssRun("all-clear");encounter=null;showAbyssEndResult(record,"你已征服无尽深渊",victoryVoice);render();return;}data.abyssRun={...(data.abyssRun||{startedAt:new Date().toISOString()}),floor:data.abyssFloor};save();showResult("abyss-win",`第 ${floor} 层胜利！${floor%5===0?"守门者已击退，全队获得少量休整。":""}${shareText}${levelText}获得 ${reward} 枚贝壳。获得深渊晶屑 ×${essenceReward}（含词缀难度加成）${gearReward?`，并获得保底装备：${gearReward}`:""}。${floor+1<=ABYSS_MAX_FLOOR?`下一层第 ${data.abyssFloor} 层已解锁。` : ""}体力不会自动补满。${victoryVoice}`);encounter=null;render();return;}
     data.wins += 1;
     if(kind==="battle"&&data.region==="echo")data.mistEchoWins=Math.max(0,Number(data.mistEchoWins)||0)+1;
     playFx(kind==="catch"?"catch":"win",wild.type,wild.id);
@@ -1917,12 +1941,12 @@ create policy "Users update own game save" on public.game_saves for update to au
       data.team.push(member);
       if (!data.caught.includes(wild.id)) data.caught.push(wild.id);
       const grower=activeBuddy(),catchXp=6+wild.level*2,teamGrowth=awardTeamBattleExperience(catchXp),growth=teamGrowth.activeGrowth,levelText=levelUpMessage(grower,growth),shareText=battleExperienceText(teamGrowth);
-      showResult("catch",`${wild.name}愿意和你同行了！${shareText}${levelText}现在队伍里有 ${data.team.length} 位伙伴，获得 ${reward} 枚贝壳。${lootText}`,true,true);
+      showResult("catch",`${wild.name}愿意和你同行了！${shareText}${levelText}现在队伍里有 ${data.team.length} 位伙伴，获得 ${reward} 枚贝壳。${lootText}${victoryVoice}`,true,true);
     } else {
       const buddy=activeBuddy();
       const xp=12+wild.level*4,teamGrowth=awardTeamBattleExperience(xp),growth=teamGrowth.activeGrowth,levelText=levelUpMessage(buddy,growth),shareText=battleExperienceText(teamGrowth);
       buddy.hp=Math.min(buddy.maxHp,buddy.hp+Math.ceil(buddy.maxHp*.22));
-      showResult("win",`${wild.name}跑回了野境。${shareText}${levelText}伙伴稍稍恢复了体力，获得 ${reward} 枚贝壳。${lootText}${bountyText?` ${bountyText}`:""}`,true,true);
+      showResult("win",`${wild.name}跑回了野境。${shareText}${levelText}伙伴稍稍恢复了体力，获得 ${reward} 枚贝壳。${lootText}${bountyText?` ${bountyText}`:""}${victoryVoice}`,true,true);
     }
     encounter=null;
     save(); render();
@@ -1935,7 +1959,7 @@ create policy "Users update own game save" on public.game_saves for update to au
     encounter=null;
     showResult("rest",`${foe?foe.name+"": "野境伙伴"}让大家累坏了。回到营地休整，伙伴会恢复体力。`,true);
   }
-  function showAbyssEndResult(record,reason){const cleared=Math.max(0,Number(record?.clearedFloors)||0),reached=Math.max(1,Number(record?.reachedFloor)||cleared+1),progressText=record?.reason==="all-clear"?"100层全部通关！":"下次挑战将从当前待挑战层继续；战胜本层后才会解锁下一层。";showResult("abyss-end",`${reason}。本轮通关 ${cleared}/${ABYSS_MAX_FLOOR} 层，抵达第 ${reached} 层。${progressText}个人最佳：${data.abyssBestFloor||0} 层。战绩已保存到本机排行榜。`);}
+  function showAbyssEndResult(record,reason,voice=""){const cleared=Math.max(0,Number(record?.clearedFloors)||0),reached=Math.max(1,Number(record?.reachedFloor)||cleared+1),progressText=record?.reason==="all-clear"?"100层全部通关！":"下次挑战将从当前待挑战层继续；战胜本层后才会解锁下一层。";showResult("abyss-end",`${reason}。本轮通关 ${cleared}/${ABYSS_MAX_FLOOR} 层，抵达第 ${reached} 层。${progressText}个人最佳：${data.abyssBestFloor||0} 层。战绩已保存到本机排行榜。${voice}`);}
   let victoryOptionUsed=false;
   let victoryShopReturn=false;
   let tacticalSupplyPending=false;

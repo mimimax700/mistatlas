@@ -5,11 +5,11 @@
   let lastVoiceAt = 0;
 
   const ELEMENT_SOUND = {
-    "金": { start: 660, end: 180, wave: "triangle", filter: 3200, noise: 0.024, ring: 1.72, pitch: 0.92, rate: 0.98 },
-    "木": { start: 390, end: 130, wave: "sine", filter: 1900, noise: 0.022, ring: 2.04, pitch: 1.10, rate: 1.02 },
-    "水": { start: 470, end: 155, wave: "sine", filter: 1400, noise: 0.015, ring: 1.5, pitch: 1.04, rate: 0.94 },
-    "火": { start: 720, end: 86, wave: "sawtooth", filter: 3600, noise: 0.038, ring: 2.48, pitch: 1.15, rate: 1.06 },
-    "土": { start: 250, end: 52, wave: "square", filter: 1000, noise: 0.03, ring: 1.25, pitch: 0.84, rate: 0.92 },
+    "金": { start: 660, end: 180, wave: "triangle", filter: 3200, noise: 0.024, ring: 1.72, pitch: 1.45, rate: 1.10 },
+    "木": { start: 390, end: 130, wave: "sine", filter: 1900, noise: 0.022, ring: 2.04, pitch: 1.60, rate: 1.12 },
+    "水": { start: 470, end: 155, wave: "sine", filter: 1400, noise: 0.015, ring: 1.5, pitch: 1.55, rate: 1.05 },
+    "火": { start: 720, end: 86, wave: "sawtooth", filter: 3600, noise: 0.038, ring: 2.48, pitch: 1.70, rate: 1.16 },
+    "土": { start: 250, end: 52, wave: "square", filter: 1000, noise: 0.03, ring: 1.25, pitch: 1.35, rate: 1.06 },
   };
   const IMPACT = {
     attack: { time: 0.13, gain: 0.056, sweep: 1.0 },
@@ -88,6 +88,56 @@
     noise.start(now); noise.stop(now + Math.min(0.08, shape.time * 0.4));
   }
 
+  // 选声：优先年轻女声/增强版，避开低沉男声；getVoices 首次可能为空，监听 voiceschanged 缓存
+  const PREFERRED_VOICES = {
+    zh: ["tingting", "婷婷", "mei-jia", "meijia", "美佳", "xiaoxiao", "晓晓", "yaoyao", "瑶瑶", "sin-ji", "sinji", "善怡", "xiaoyi", "晓伊", "xiaohan", "晓涵"],
+    en: ["samantha", "karen", "moira", "tessa", "zira", "aria", "jenny", "allison", "ava", "susan", "catherine", "fiona", "veena"],
+  };
+  const AVOID_VOICES = ["daniel", "alex", "fred", "kangkang", "康康", "yunyang", "云扬", "yunxi", "云希", "yunjian", "云健", "li-mu", "limu", "李牧", "aaron", "arthur", "george", "thomas", "rishi"];
+  const QUALITY_VOICE_WORDS = ["premium", "enhanced", "neural", "natural"];
+  let cachedVoices = [];
+  function refreshVoices() {
+    try { cachedVoices = window.speechSynthesis?.getVoices() || []; } catch (_) { cachedVoices = []; }
+    return cachedVoices;
+  }
+  if (typeof window !== "undefined" && window.speechSynthesis) {
+    refreshVoices();
+    window.speechSynthesis.addEventListener?.("voiceschanged", refreshVoices);
+  }
+  function scoreVoice(voice, language) {
+    const name = String(voice?.name || "").toLowerCase();
+    const lang = String(voice?.lang || "").toLowerCase().replace("_", "-");
+    if (!lang.startsWith(language)) return -Infinity;
+    let score = 100;
+    if (lang === (language === "en" ? "en-us" : "zh-cn")) score += 10;
+    const preferred = PREFERRED_VOICES[language] || [];
+    const index = preferred.findIndex((item) => name.includes(item));
+    if (index >= 0) score += 60 - index * 2;
+    if (QUALITY_VOICE_WORDS.some((word) => name.includes(word))) score += 40;
+    if (AVOID_VOICES.some((item) => name.includes(item))) score -= 80;
+    if (voice.default) score += 5;
+    if (voice.localService) score += 5;
+    return score;
+  }
+  function pickPartnerVoice(language, voices) {
+    const list = Array.isArray(voices) && voices.length ? voices : (cachedVoices.length ? cachedVoices : refreshVoices());
+    let best = null, bestScore = -Infinity;
+    for (const voice of list) {
+      const score = scoreVoice(voice, language);
+      if (score > bestScore) { bestScore = score; best = voice; }
+    }
+    return bestScore === -Infinity ? null : best;
+  }
+  // 儿童化发声参数：五行基础音调已上抬，胜利更雀跃，每次轻微随机浮动避免机械感
+  function partnerVoiceParams(element, cue, random = Math.random) {
+    const profile = ELEMENT_SOUND[element] || ELEMENT_SOUND["金"];
+    const cuePitch = cue === "victory" ? 0.12 : cue === "skill" ? 0.05 : 0;
+    const cueRate = cue === "victory" ? 0.04 : cue === "skill" ? 0.02 : 0;
+    const pitch = Math.min(1.9, Math.max(1.25, profile.pitch + cuePitch + (random() * 0.1 - 0.05)));
+    const rate = Math.min(1.22, Math.max(1.0, profile.rate + cueRate));
+    return { pitch, rate };
+  }
+
   function speakPartner(partnerId, cue, element) {
     if (!enabled || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
     const now = Date.now();
@@ -102,10 +152,9 @@
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = language === "en" ? "en-US" : "zh-CN";
       utterance.volume = 0.92;
-      const profile = ELEMENT_SOUND[element] || ELEMENT_SOUND["金"];
-      utterance.pitch = profile.pitch; utterance.rate = profile.rate;
-      const voices = window.speechSynthesis.getVoices();
-      const voice = voices.find((item) => item.lang.toLowerCase().startsWith(language));
+      const params = partnerVoiceParams(element, cue);
+      utterance.pitch = params.pitch; utterance.rate = params.rate;
+      const voice = pickPartnerVoice(language);
       if (voice) utterance.voice = voice;
       window.speechSynthesis.speak(utterance);
       lastVoiceAt = now;
@@ -115,5 +164,5 @@
   }
 
   function stopVoice() { if (window.speechSynthesis) window.speechSynthesis.cancel(); }
-  window.GameAudio = { attach, setEnabled, playPulse, playImpact, speakPartner, stopVoice };
+  window.GameAudio = { attach, setEnabled, playPulse, playImpact, speakPartner, stopVoice, pickPartnerVoice, partnerVoiceParams };
 })();
