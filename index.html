@@ -573,8 +573,7 @@ body{padding-bottom:max(28px,env(safe-area-inset-bottom))}
 /* ==========================================================================
    《雾岛图鉴：野境远征》统一界面框架 · 覆盖式 CSS
    --------------------------------------------------------------------------
-   用法：把本文件内容包进一个新的 <style>…</style>，插入 index.html
-   最后一个 <style> 块之后（即 <script src="./audio-manager.js"> 之前）。
+   用法：本层样式位于 index.html 最后一个样式块之后、脚本之前。
    原则：
    · 纯覆盖增强 —— 不改 DOM、不改 JS、不改现有 grid/flex 的 display 类型
      （唯一例外：.game-tab-nav 改 position:fixed 成为底部导航栏）。
