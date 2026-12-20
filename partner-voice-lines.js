@@ -121,8 +121,8 @@ window.PARTNER_VOICE_LINES = Object.freeze({
       "zh": "晶光织盾，护好大家！"
     },
     "victory": {
-      "en": "We did it! Time for a cozy crystal break.",
-      "zh": "赢啦，回晶窝歇一歇！"
+      "en": "We did it! Time to rest these crystal hooves.",
+      "zh": "赢啦，收起晶蹄歇一歇！"
     }
   },
   "windhare": {
@@ -373,8 +373,8 @@ window.PARTNER_VOICE_LINES = Object.freeze({
       "zh": "枝梢起舞，雷光跟上！"
     },
     "victory": {
-      "en": "Rain's out; my rhythm takes the win!",
-      "zh": "雨收工啦，我的节拍也赢了！"
+      "en": "Rain's out, wool all fluffed; my rhythm takes the win!",
+      "zh": "雨收工啦，羊毛蓬蓬，节拍也赢了！"
     }
   },
   "skydrake": {
@@ -761,8 +761,8 @@ window.PARTNER_VOICE_LINES = Object.freeze({
       "zh": "芦叶开路，接招！"
     },
     "skill": {
-      "en": "Stay close—my lantern cuts through!",
-      "zh": "叶灯照雾，跟紧我！"
+      "en": "Stay close—my feather-lantern cuts through!",
+      "zh": "羽灯照雾，跟紧我！"
     },
     "victory": {
       "en": "We’re ashore. Let’s count heads—everyone here?",
