@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#10221d">
+<meta name="theme-color" content="#e9f6ff">
+<meta name="color-scheme" content="light">
 <meta name="description" content="踏上雾岛野境，与伙伴同行的离线冒险图鉴。">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1158,6 +1159,12 @@ button{min-height:44px}              /* 全局热区下限（与原 mobile polis
 .switch-chip[data-type="火"] .switch-portrait{box-shadow:0 0 0 2px var(--el-fire)}
 .switch-chip[data-type="土"] .switch-portrait{box-shadow:0 0 0 2px var(--el-earth)}
 .move[data-move="skill"]{border-left-color:var(--element-color,#d9a441)}
+/* 主菜单浅色绘本底（高特异性，压过早期深色主题残留） */
+#mainMenuScreen{background:radial-gradient(ellipse at 92% 0%,#dceccf 0,transparent 42%),linear-gradient(150deg,#fffef5,#eef6e9 72%,#e2efe2);color:#314638}
+#mainMenuScreen h1{color:#294632}
+#mainMenuScreen p{color:#4c6350}
+#mainMenuScreen .menu-meta{background:rgba(255,255,255,.82);border-color:#d1dfc6;color:#435a46}
+#mainMenuScreen .save-note{color:#5f7260}
 </style>
 <script src="./audio-manager.js"></script>
 <script src="./partner-voice-lines.js"></script>
