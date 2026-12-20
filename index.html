@@ -1356,6 +1356,107 @@ details[open].kid-fold>summary::after,details[open].world-lore>summary::after,de
 .language-toggle{min-height:44px;font-size:14px!important}
 .map-marker{min-height:44px}
 .cloud-panel .settings-heading{display:none}
+
+/* ===== 防横向溢出层：页面不左右浮动，内容全部包容在屏内 ===== */
+html,body{overflow-x:clip;max-width:100%}
+body{position:relative}
+*,*::before,*::after{box-sizing:border-box}
+img,svg,canvas,video{max-width:100%;height:auto}
+.app,.card,.game-panel,.menu-screen,.intro{max-width:100%;min-width:0}
+p,h1,h2,h3,h4,small,span,b,strong,label{overflow-wrap:break-word}
+button{max-width:100%}
+input,select,textarea{max-width:100%;min-width:0}
+/* 所有网格严格等分收缩，子项可小于内容宽度 */
+.moves,.battle-arena,.dex-grid,.regions,.starter-list,.shop-list,.gear-bag-list,
+.game-tab-nav,.result-options,.collectible-stats,.cloud-conflict-stats{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.dex-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.regions,.starter-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+.game-tab-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.shop-list,.gear-bag-list,.result-options,.cloud-conflict-stats{grid-template-columns:minmax(0,1fr)}
+.collectible-stats,.element-dex-filter{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gear-bag-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+.boss-dex-filter-list{flex-wrap:wrap;max-width:100%}
+.moves>*,.battle-arena>*,.dex-grid>*,.regions>*,.starter-list>*,
+.shop-list>*,.gear-bag-list>*,.game-tab-nav>*{min-width:0}
+/* 弹窗面板：宽度含 padding 计算，绝不超过视口 */
+.battle,.shop-panel,.story-panel,.npc-panel,.bond-game-panel,.result,
+.cloud-conflict-panel,.release-confirm-card,.release-dex-card{
+  width:min(100%,540px);max-width:calc(100vw - 16px);min-width:0;overflow-x:clip;
+}
+.shop-panel{width:min(100%,480px)}
+.story-panel{width:min(100%,500px)}
+.npc-panel{width:min(100%,440px)}
+.bond-game-panel{width:min(100%,420px)}
+.result{width:min(100%,360px)}
+.release-confirm-card{width:min(100%,410px)}
+.battle-shade,.shop-shade,.story-shade,.npc-shade,.result-shade,
+.bond-game-shade,.cloud-conflict-shade,.release-confirm-shade,.release-dex-shade{
+  padding-left:8px;padding-right:8px;overflow-x:clip;
+}
+/* 战斗页重点 */
+.battle{width:min(100%,540px)}
+.battle-arena{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fighter{min-width:0;overflow:hidden}
+.fighter-name{overflow-wrap:anywhere}
+.fighter .type-pill,.fighter .element-type-tag,.fighter .rarity-chip{
+  display:inline-block;max-width:100%;white-space:normal;text-align:center;
+}
+.fighter-portrait{width:64px;height:64px;max-width:100%}
+.fighter-emoji{font-size:38px;line-height:64px}
+.fighter-emoji .portrait-image{width:52px;height:52px;margin:6px auto}
+.battle-log,.element-chart{max-width:100%;min-width:0;overflow-x:clip}
+.moves{overflow-x:clip;grid-template-columns:repeat(2,minmax(0,1fr))}
+.move{min-width:0;width:100%;padding:6px 8px;gap:6px}
+.move .move-icon{font-size:16px;flex:0 0 auto}
+.move>span{min-width:0;flex:1 1 auto}
+.move small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.move-cooldown b{min-width:0}
+.battle-team-switch{min-width:0;max-width:100%}
+.battle-team-switch-title{display:flex;align-items:baseline;gap:8px;min-width:0}
+.battle-team-switch-title>span,.battle-team-switch-title>strong{flex:1 1 auto;min-width:0;overflow-wrap:break-word}
+.battle-team-switch-title small{flex:0 0 auto;white-space:nowrap}
+.battle-team-options{overflow-x:auto;max-width:100%;overscroll-behavior-x:contain}
+.battle-team-chip{flex:0 1 auto;min-width:0;max-width:62vw}
+.battle-team-chip-copy{min-width:0}
+.battle-team-chip-copy b,.battle-team-chip-copy small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 标题行/标签行/筛选行：可收缩可换行，不撑破 */
+.section-label,.battle-top,.topbar,.game-head,.collectible-head,.element-detail-head{min-width:0}
+.section-label>*{min-width:0}
+.resource{white-space:normal;text-align:center}
+.dex-filter-row,.boss-dex-filter-row,.filter-row,.chip-row{
+  display:flex;flex-wrap:wrap;gap:6px;max-width:100%;
+}
+.element-filter,.boss-dex-filter,.chapter-tab{flex:0 1 auto;min-width:0}
+#chapterTabs{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.switcher{max-width:100%;overscroll-behavior-x:contain}
+.switch-chip{flex:0 0 auto;max-width:70vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 伙伴/养成/商店/任务/排行行：内容收缩 */
+.buddy{grid-template-columns:64px minmax(0,1fr) auto}
+.buddy-art{width:64px;height:64px;font-size:34px}
+.buddy-name,.buddy-meta{overflow-wrap:anywhere}
+.shop-item,.mission-card,.side-quest-card,.bounty-card,.abyss-rank,
+.forge-recipe,.forged-item,.gear-roster-row,.account-entry{min-width:0;max-width:100%}
+.shop-item-name,.quest-name{overflow-wrap:anywhere}
+.element-table-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.element-table-wrap table{min-width:0;width:100%}
+/* toast 不超屏 */
+.toast{max-width:calc(100vw - 24px);white-space:normal;text-align:center}
+/* 图标尺寸审计：非主视觉不超过约 64px */
+.result-icon{font-size:40px}
+.dex-emoji{font-size:26px}
+.region-icon{font-size:22px}
+.creature-emoji{font-size:34px}
+.intro:after{font-size:72px}
+@media (max-width:370px){
+  .fighter-portrait{width:56px;height:56px}
+  .fighter-emoji{font-size:34px;line-height:56px}
+  .fighter-emoji .portrait-image{width:46px;height:46px;margin:5px auto}
+  .move{padding:6px 7px;font-size:13px!important}
+  .buddy{grid-template-columns:56px minmax(0,1fr) auto}
+  .buddy-art{width:56px;height:56px;font-size:30px}
+}
 </style>
 <script src="./audio-manager.js"></script>
 <script src="./partner-voice-lines.js"></script>
