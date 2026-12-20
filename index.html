@@ -1167,6 +1167,7 @@ button{min-height:44px}              /* 全局热区下限（与原 mobile polis
 #mainMenuScreen .save-note{color:#5f7260}
 .game-tab-icon{filter:brightness(1.75) saturate(.95);opacity:.95}
 .language-toggle{min-width:44px;min-height:36px;padding:6px 10px;opacity:.94}
+body:has(.battle-shade:not(.hidden),.shop-shade:not(.hidden),.story-shade:not(.hidden),.npc-shade:not(.hidden),.bond-game-shade:not(.hidden),.result-shade:not(.hidden),.cloud-conflict-shade:not(.hidden)) .language-toggle{display:none}
 /* ===== 战斗一屏布局：对战区+日志+技能同屏，不整页滚动 ===== */
 .battle-shade{align-items:center;padding:8px}
 .battle{display:flex;flex-direction:column;width:min(100%,540px);height:min(calc(100dvh - 16px),860px);max-height:calc(100dvh - 16px);overflow:hidden;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}
