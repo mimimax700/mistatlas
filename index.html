@@ -1660,6 +1660,68 @@ body:has(#gameScreen:not(.hidden)):has(#panelJourney:not(.hidden)) #exploreButto
 .dex-topbar{top:calc(env(safe-area-inset-top,0px) + 62px)}
 .dex-progress-head{flex-wrap:wrap}
 .dex-progress-head strong{white-space:normal;overflow-wrap:break-word}
+
+/* 英文战斗防溢出：技能名两行截断、描述一行、状态完整留在框内；
+   压缩双方卡/日志/换宠间距，英文长文案也尽量一屏看全。 */
+.battle-shade{padding-top:calc(env(safe-area-inset-top,0px) + 6px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
+.battle{height:min(calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 12px),860px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 12px);padding:8px 9px}
+.battle-top{min-height:48px}
+.battle-top #closeBattle{min-height:48px}
+.battle-arena{gap:6px;margin:2px 0 0}
+.battle .fighter{padding:6px 5px;min-width:0;overflow:hidden}
+.battle .fighter-portrait{width:52px;height:52px}
+.battle .fighter-emoji{font-size:34px;line-height:52px}
+.battle .fighter-emoji .portrait-image{width:44px;height:44px;margin:4px auto}
+.battle .fighter-name{font-size:15px!important;line-height:1.2;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.battle .fighter .type-pill,.battle .fighter .element-type-tag,.battle .fighter .rarity-chip{display:inline-block;max-width:100%;padding:1px 6px;margin-top:2px;font-size:12.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
+.battle .fighter-level{font-size:12.5px;line-height:1.3;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.battle .fighter .hp-track{height:7px;margin-top:4px}
+.battle .enemy-move-hint{font-size:12.5px;line-height:1.3;margin:2px 0;padding:1px 6px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.battle-log{flex:0 1 auto;min-height:36px;max-height:52px;margin:4px 0;padding:6px 9px;font-size:12.5px!important;line-height:1.4}
+.element-chart{margin:0 0 4px;padding:2px 9px}
+.element-chart summary{display:flex;align-items:center;min-height:28px;font-size:12.5px;line-height:1.3}
+.moves{gap:6px;padding-bottom:0;align-content:start}
+.battle-team-switch{padding:5px 7px}
+.battle-team-switch-title{font-size:12.5px;line-height:1.3}
+.battle-team-switch-title small{font-size:12.5px!important}
+.battle-team-options{gap:5px;padding:3px 1px 1px}
+.battle-team-chip{min-height:48px;min-width:0;padding:3px 6px;gap:5px}
+.battle-team-chip-art{width:28px;height:28px;flex:0 0 28px;font-size:18px;overflow:hidden}
+.battle-team-chip-art .portrait-image{width:28px;height:28px;margin:0}
+.battle-team-chip-copy b{font-size:12.5px;line-height:1.25}
+.battle-team-chip-copy small{font-size:12.5px!important;line-height:1.25}
+.move{min-height:64px;padding:5px 8px;gap:6px;align-items:center;overflow:hidden}
+.move[data-move="attack"],.move[data-move="skill"],.move[data-move="combo"],.move[data-move="burst"],.move[data-move="ultimate"]{min-height:78px}
+.move.qte-button{min-height:56px}
+.move .move-icon{flex:0 0 18px;width:18px;text-align:center;font-size:16px;line-height:1.2}
+.move>span:last-child{display:grid;min-width:0;flex:1 1 auto}
+.move-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:14px;line-height:1.2;font-weight:850}
+.move small{display:block;min-width:0;max-width:100%;margin-top:1px;font-size:12.5px!important;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.move .move-cooldown{display:flex;align-items:center;gap:5px;min-width:0;min-height:16px;margin-top:2px}
+.move-cooldown .cooldown-rail{flex:1 1 auto;min-width:0;height:5px}
+.move-cooldown b{flex:0 0 auto;min-width:0;font-size:12.5px;line-height:1.25;white-space:nowrap}
+@media (max-height:760px){
+  .battle .fighter-portrait{width:46px;height:46px}
+  .battle .fighter-emoji{font-size:30px;line-height:46px}
+  .battle .fighter-emoji .portrait-image{width:40px;height:40px;margin:3px auto}
+  .battle-log{max-height:44px;min-height:34px}
+  .moves{gap:5px}
+  .move{min-height:60px;padding:4px 7px}
+  .move[data-move="attack"],.move[data-move="skill"],.move[data-move="combo"],.move[data-move="burst"],.move[data-move="ultimate"]{min-height:74px}
+  .move-name{font-size:13.5px}
+}
+@media (max-height:680px){
+  .battle{padding:6px 8px}
+  .battle .fighter{padding:4px}
+  .battle .fighter-portrait{width:42px;height:42px}
+  .battle .fighter-emoji{font-size:28px;line-height:42px}
+  .battle .fighter-emoji .portrait-image{width:36px;height:36px;margin:3px auto}
+  .battle-log{max-height:40px}
+  .element-chart summary{min-height:26px}
+  .battle-team-switch{padding:4px 6px}
+  .move{min-height:56px}
+  .move[data-move="attack"],.move[data-move="skill"],.move[data-move="combo"],.move[data-move="burst"],.move[data-move="ultimate"]{min-height:72px}
+}
 </style>
 <script src="./audio-manager.js"></script>
 <script src="./partner-voice-lines.js"></script>
@@ -3005,10 +3067,10 @@ create policy "Users update own game save" on public.game_saves for update to au
     const matchupBanner=matchupText?`<div class="element-matchup-flash ${matchupTone} element-${elementClass[matchupType]||"wood"}" style="--element-color:${typeColors[matchupType]||"#75b887"}"><span>${elementGlyph[matchupType]||"✦"}</span><strong>${matchupText}</strong></div>`:"";
     const affinity=(type)=>`<span class="element-type-tag element-${elementClass[type]||"wood"}">${elementGlyph[type]||"✦"} ${esc(type)}属性</span>`;
     $("battleArena").innerHTML=`<div class="fighter ${playerClass}" style="--fx-delay:${enemyDelay};--element-color:${typeColors[buddy.type]||"#75b887"};--strike-color:${typeColors[buddy.type]||"#75b887"};--move-color:${typeColors[buddy.type]||"#75b887"}"><div class="fighter-portrait"><div class="fighter-emoji">${companionPortrait(buddy)}</div>${elementBadge(buddy.type)}</div>${playerImpact}<div class="fighter-name">${esc(buddy.name)}</div>${affinity(buddy.type)}<div class="fighter-level">Lv.${buddy.level} · 攻击力 ${effectivePower(buddy)} ${Object.values(buddy.equipment||{}).some(Boolean)?"· 已装备":""}</div>${activeSetBadge(buddy)}${elementGearBadge(buddy)}${battleEntryNotice?`<span class="enemy-move-hint entry-skill-hint">✨ ${esc(battleEntryNotice)}</span>`:""}${hpBar(buddy.hp,buddy.maxHp)}<div class="fighter-level">${buddy.hp} / ${buddy.maxHp}</div></div><div class="fighter ${wildClass}" style="--fx-delay:${enemyDelay};--element-color:${typeColors[encounter.type]||"#75b887"};--strike-color:${typeColors[encounter.type]||"#75b887"}"><div class="fighter-portrait"><div class="fighter-emoji ${encounter.isVariant?"variant-creature-art":""}">${encounter.emoji}</div>${elementBadge(encounter.type)}</div>${wildImpact}<div class="fighter-name">${encounter.isAbyss?`♾️ 第 ${encounter.abyssFloor} 层${encounter.abyssBoss?" · 深渊守门者":""} · `:""}${encounter.isVariant?"✨ 变异 · ":""}${esc(encounter.name)}</div>${affinity(encounter.type)}${enemyMoveHint}${enemyGuardHint}<span class="rarity-chip rarity-${encounter.rarity}">${encounter.isVariant?"✦ 变异稀有 · ":"✦ "}${wildRarity.label} · ${wildRarity.difficulty}</span><div class="fighter-level">野生伙伴 · Lv.${encounter.level} · 攻击力 ${encounter.power}</div>${encounter.isAbyss?`<div class="abyss-affix-panel affix-${encounter.abyssAffix}"><b>环境词缀 · ${esc(encounter.abyssAffixName)}</b><small>${esc(encounter.abyssAffixDescription)}${encounter.abyssAffix==="rage"&&encounter.hp/encounter.maxHp<=.5?" · 已激活":""}</small>${encounter.abyssShieldMax?`<span>护盾 ${encounter.abyssShield||0} / ${encounter.abyssShieldMax}</span>`:""}</div>`:""}${hpBar(encounter.hp,encounter.maxHp,!encounter.isAbyss&&data.traps>0&&encounter.hp/encounter.maxHp<=.3)}<div class="fighter-level">${encounter.hp} / ${encounter.maxHp}</div></div>${matchupBanner}`;
-    const exhausted=buddy.hp<=0, locked=exhausted||battleAnimating, qteButton=battleQtePending?.ready&&battleQtePending.qteAvailable?`<button class="move qte-button" data-move="dodge"><span class="move-icon">✧</span><span>极限闪避！<small>现在点击，躲开攻击并反击</small></span></button>`:"";
-    const talent=memberTalentInfo(buddy),branch=buddy.talentPath?talent.paths[buddy.talentPath]:null,ultimateButton=buddy.talentRank>=3&&branch?`<button class="move ultimate-battle" data-move="ultimate" ${locked||battleUltimateUsed||battleCooldownRemaining("ultimate")>0?"disabled":""}><span class="move-icon">✹</span><span>${esc(branch.ultimate.name)}${battleUltimateUsed?" · 已施放":""}<small>${esc(branch.ultimate.desc)} ${battleUltimateUsed?"本场已用":"每场一次"}</small>${battleCooldownMarkup("ultimate")}</span></button>`:"";
+    const exhausted=buddy.hp<=0, locked=exhausted||battleAnimating, qteButton=battleQtePending?.ready&&battleQtePending.qteAvailable?`<button class="move qte-button" data-move="dodge"><span class="move-icon">✧</span><span><span class="move-name">极限闪避！</span><small>现在点击，躲开攻击并反击</small></span></button>`:"";
+    const talent=memberTalentInfo(buddy),branch=buddy.talentPath?talent.paths[buddy.talentPath]:null,ultimateButton=buddy.talentRank>=3&&branch?`<button class="move ultimate-battle" data-move="ultimate" ${locked||battleUltimateUsed||battleCooldownRemaining("ultimate")>0?"disabled":""}><span class="move-icon">✹</span><span><span class="move-name">${esc(branch.ultimate.name)}${battleUltimateUsed?" · 已施放":""}</span><small>${esc(branch.ultimate.desc)} ${battleUltimateUsed?"本场已用":"每场一次"}</small>${battleCooldownMarkup("ultimate")}</span></button>`:"";
     const switchMarkup=`<div class="battle-team-switch"><div class="battle-team-switch-title"><span>🧑‍🤝‍🧑 切换出战伙伴</span><small>${battleSwitchCooldownTurns>0?`換人冷卻 ${battleSwitchCooldownTurns} 回合`:"消耗 1 回合"}</small></div><div class="battle-team-options">${data.team.map((member,index)=>`<button type="button" class="battle-team-chip ${index===data.active?"active":""}" data-battle-switch="${index}" aria-pressed="${index===data.active}" ${index===data.active||member.hp<=0||battleAnimating||battleSwitchCooldownTurns>0?"disabled":""}><span class="battle-team-chip-art">${companionPortrait(member)}</span><span class="battle-team-chip-copy"><b>${esc(member.name)}</b><small>${index===data.active?"当前出战 · ":""}${Math.max(0,member.hp)}/${member.maxHp} HP</small></span></button>`).join("")}</div><div class="battle-team-switch-note">换人会触发五行出场技，敌方随后行动；换人后需完成 2 次队友行动才能再次换人。体力为 0 的伙伴不能上场。招式冷却由全队继承，换人不会重置。</div></div>`;
-    $("moveList").style.setProperty("--element-color",typeColors[buddy.type]||"#d9a441");$("moveList").innerHTML=`${switchMarkup}<button class="move" data-move="attack" ${locked||battleCooldownRemaining("attack")>0?"disabled":""}><span class="move-icon">✦</span><span>${esc(skillNames.attack)}<small>基础攻击 · 稳定造成伤害</small>${battleCooldownMarkup("attack")}</span></button><button class="move" data-move="skill" ${locked||battleCooldownRemaining("skill")>0?"disabled":""}><span class="move-icon">${elementGlyph[buddy.type]||"🍃"}</span><span>${esc(skillNames.skill)}<small>${esc(buddy.type)}属性 · 较强一击</small>${battleCooldownMarkup("skill")}</span></button><button class="move" data-move="combo" ${locked||battleCooldownRemaining("combo")>0?"disabled":""}><span class="move-icon">⚔️</span><span>${esc(skillNames.combo)}<small>连续命中三次 · 每击显示连击火花</small>${battleCooldownMarkup("combo")}</span></button><button class="move" data-move="burst" ${locked||battleCooldownRemaining("burst")>0?"disabled":""}><span class="move-icon">✺</span><span>${esc(skillNames.burst)}<small>蓄力重击 · 高伤害强光演出</small>${battleCooldownMarkup("burst")}</span></button>${ultimateButton}${qteButton}${encounter.isAbyss?"":`<button class="move capture" data-move="catch" ${data.traps<=0||battleAnimating||encounter.hp<=0?"disabled":""}><span class="move-icon">◉</span><span>投放捕获网<small>${wildRarity.label}伙伴 · 当前成功率 ${Math.round(captureChance(encounter)*100)}% · 未击倒时可尝试，越虚弱越易捕获</small></span></button>`}<button class="move item-move" data-move="item-herb" ${locked||!(data.items.herb>0)||buddy.hp>=buddy.maxHp?"disabled":""}><span class="move-icon">🌿</span><span>回春药草 ×${data.items.herb||0}<small>恢复当前伙伴最多 30 点体力 · 消耗一回合</small></span></button><button class="move item-move" data-move="item-meal" ${locked||!(data.items.meal>0)||data.team.every(member=>member.hp>=member.maxHp)?"disabled":""}><span class="move-icon">🍱</span><span>露水便当 ×${data.items.meal||0}<small>全队各恢复最多 18 点体力 · 消耗一回合</small></span></button><button class="move flee" data-move="flee" ${battleAnimating?"disabled":""}><span class="move-icon">↗</span><span>${encounter.isAbyss?"结束深渊挑战":"返回营地"}<small>${encounter.isAbyss?"结算已通关层数并返回":"结束本次遭遇"}</small></span></button>`;
+    $("moveList").style.setProperty("--element-color",typeColors[buddy.type]||"#d9a441");$("moveList").innerHTML=`${switchMarkup}<button class="move" data-move="attack" ${locked||battleCooldownRemaining("attack")>0?"disabled":""}><span class="move-icon">✦</span><span><span class="move-name">${esc(skillNames.attack)}</span><small>基础攻击 · 稳定造成伤害</small>${battleCooldownMarkup("attack")}</span></button><button class="move" data-move="skill" ${locked||battleCooldownRemaining("skill")>0?"disabled":""}><span class="move-icon">${elementGlyph[buddy.type]||"🍃"}</span><span><span class="move-name">${esc(skillNames.skill)}</span><small>${esc(buddy.type)}属性 · 较强一击</small>${battleCooldownMarkup("skill")}</span></button><button class="move" data-move="combo" ${locked||battleCooldownRemaining("combo")>0?"disabled":""}><span class="move-icon">⚔️</span><span><span class="move-name">${esc(skillNames.combo)}</span><small>连续命中三次 · 每击显示连击火花</small>${battleCooldownMarkup("combo")}</span></button><button class="move" data-move="burst" ${locked||battleCooldownRemaining("burst")>0?"disabled":""}><span class="move-icon">✺</span><span><span class="move-name">${esc(skillNames.burst)}</span><small>蓄力重击 · 高伤害强光演出</small>${battleCooldownMarkup("burst")}</span></button>${ultimateButton}${qteButton}${encounter.isAbyss?"":`<button class="move capture" data-move="catch" ${data.traps<=0||battleAnimating||encounter.hp<=0?"disabled":""}><span class="move-icon">◉</span><span><span class="move-name">投放捕获网</span><small>${wildRarity.label}伙伴 · 当前成功率 ${Math.round(captureChance(encounter)*100)}% · 未击倒时可尝试，越虚弱越易捕获</small></span></button>`}<button class="move item-move" data-move="item-herb" ${locked||!(data.items.herb>0)||buddy.hp>=buddy.maxHp?"disabled":""}><span class="move-icon">🌿</span><span><span class="move-name">回春药草 ×${data.items.herb||0}</span><small>恢复当前伙伴最多 30 点体力 · 消耗一回合</small></span></button><button class="move item-move" data-move="item-meal" ${locked||!(data.items.meal>0)||data.team.every(member=>member.hp>=member.maxHp)?"disabled":""}><span class="move-icon">🍱</span><span><span class="move-name">露水便当 ×${data.items.meal||0}</span><small>全队各恢复最多 18 点体力 · 消耗一回合</small></span></button><button class="move flee" data-move="flee" ${battleAnimating?"disabled":""}><span class="move-icon">↗</span><span><span class="move-name">${encounter.isAbyss?"结束深渊挑战":"返回营地"}</span><small>${encounter.isAbyss?"结算已通关层数并返回":"结束本次遭遇"}</small></span></button>`;
     document.querySelectorAll("[data-move]").forEach((button)=>button.addEventListener("click",()=>act(button.dataset.move)));
     document.querySelectorAll("[data-battle-switch]").forEach(button=>button.addEventListener("click",()=>switchBattleBuddy(Number(button.dataset.battleSwitch))));
   }
