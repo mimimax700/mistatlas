@@ -1633,6 +1633,33 @@ body:has(#gameScreen:not(.hidden)):has(#panelJourney:not(.hidden)) #exploreButto
 .element-dex-filter .element-filter{min-height:48px;border-radius:999px;font-size:15px;font-weight:800;padding:0 14px}
 .dex-sort-group select{min-height:48px;border-radius:14px;font-size:15px;padding:0 10px;max-width:100%}
 @media (max-width:370px){.dex-group-name{font-size:16px}.dex-group .dex-emoji{font-size:34px}.dex-group .dex-portrait{width:56px;height:56px}}
+
+/* 英文长文案防遮挡：头卡标题与资源胶囊可换行、状态行给语言按钮留位、
+   吸顶栏停在语言按钮下方、长标签收缩不溢出。中英文共用，中文短文案保持原样。 */
+.language-toggle{max-width:96px;padding:6px 11px;font-size:12.5px!important;white-space:nowrap}
+.topbar{padding-right:92px}
+.brand-title{white-space:normal;overflow-wrap:break-word}
+.topbar-tools{flex-wrap:wrap;row-gap:8px}
+.sound-toggle{flex:0 1 auto;min-width:0;max-width:100%;padding:0 14px;overflow:hidden;text-overflow:ellipsis}
+.day-chip{flex:0 0 auto;margin-left:auto}
+.game-head{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;row-gap:12px}
+.game-head-title{flex:1 1 112px;min-width:0}
+.game-head h1{white-space:normal;overflow-wrap:break-word;font-size:clamp(22px,6vw,26px)}
+.game-head .wallet{flex:0 1 auto;max-width:100%;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.game-head .wallet .resource{flex:0 0 auto;max-width:100%}
+.head-btn-grid{flex:1 1 100%;width:100%;min-width:0}
+.head-btn-grid button{white-space:normal;overflow-wrap:break-word;line-height:1.2}
+.section-label{flex-wrap:wrap;gap:6px 10px}
+.section-label h2{min-width:0;overflow-wrap:break-word}
+.section-label span{min-width:0}
+.game-tab{min-width:0;padding:5px 2px}
+.game-tab-label{max-width:100%;font-size:12px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.grow-tab-nav{top:calc(env(safe-area-inset-top,0px) + 62px);margin-right:0}
+.grow-tab{flex-direction:column;gap:2px;padding:4px 2px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grow-tab-icon{font-size:17px}
+.dex-topbar{top:calc(env(safe-area-inset-top,0px) + 62px)}
+.dex-progress-head{flex-wrap:wrap}
+.dex-progress-head strong{white-space:normal;overflow-wrap:break-word}
 </style>
 <script src="./audio-manager.js"></script>
 <script src="./partner-voice-lines.js"></script>
