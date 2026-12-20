@@ -1,4 +1,4 @@
-const CACHE_NAME = "mist-island-atlas-shell-v63";
+const CACHE_NAME = "mist-island-atlas-shell-v64";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -37,18 +37,23 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(request, { ignoreSearch: true });
-    if (cached) return cached;
-    try {
-      const response = await fetch(request);
-      if (response.ok && response.type === "basic") cache.put(request, response.clone());
-      return response;
-    } catch (error) {
-      if (request.mode === "navigate") {
+    const isPage = request.mode === "navigate" || new URL(request.url).pathname.endsWith("/index.html") || new URL(request.url).pathname.endsWith("/");
+    if (isPage) {
+      // 页面联网优先，确保新版及时生效；断网时回退缓存
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === "basic") cache.put(appURL("index.html"), response.clone());
+        return response;
+      } catch (error) {
         const app = await cache.match(appURL("index.html"));
         if (app) return app;
+        throw error;
       }
-      throw error;
     }
+    const cached = await cache.match(request, { ignoreSearch: true });
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok && response.type === "basic") cache.put(request, response.clone());
+    return response;
   })());
 });
