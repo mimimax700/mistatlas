@@ -1,4 +1,4 @@
-const CACHE_NAME = "mist-island-atlas-shell-v76";
+const CACHE_NAME = "mist-island-atlas-shell-v77";
 const APP_FILES = [
   "./",
   "./index.html",
