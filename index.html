@@ -1175,6 +1175,16 @@ body:has(.battle-shade:not(.hidden),.cook-shade:not(.hidden),.shop-shade:not(.hi
 #closeBattle{width:auto;min-width:76px;min-height:44px;padding:8px 14px;border-radius:999px;background:#ffe9e4;color:#b23a2e;font-size:15px;font-weight:800;flex:0 0 auto}
 .cook-partner-art{width:52px;height:52px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#f2f9e6}
 .cook-partner-art img{width:48px;height:48px;max-width:48px;max-height:48px;object-fit:contain}
+#itemActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow:visible}
+#itemActions .item-target-note{grid-column:1/-1;margin:4px 2px 0;font-size:13px;color:#6b7f6e}
+#itemActions .item-button{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:68px;padding:10px 12px;border:2px solid #d8e6c8;border-radius:18px;background:linear-gradient(150deg,#ffffff,#f2f9e6);color:#294632;text-align:left;white-space:normal;box-shadow:0 3px 10px rgba(90,130,80,.10)}
+#itemActions .item-button:active{transform:scale(.97)}
+.item-button-icon{flex:0 0 auto;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#eaf6dc;font-size:24px;line-height:1}
+.item-button-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.item-button-name{font-size:15px;font-weight:800;overflow-wrap:break-word}
+.item-button-desc{font-size:12px;color:#6b7f6e;overflow-wrap:break-word}
+.item-button-count{flex:0 0 auto;padding:3px 9px;border-radius:999px;background:#dcf7a8;color:#2e5b34;font-size:13px;font-weight:900}
+@media (max-width:370px){#itemActions{grid-template-columns:minmax(0,1fr)}}
 /* ===== 战斗一屏布局：对战区+日志+技能同屏，不整页滚动 ===== */
 .battle-shade{align-items:center;padding:8px}
 .battle{display:flex;flex-direction:column;width:min(100%,540px);height:min(calc(100dvh - 16px),860px);max-height:calc(100dvh - 16px);overflow:hidden;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}
@@ -2378,7 +2388,7 @@ create policy "Users update own game save" on public.game_saves for update to au
     renderGearGrowth(buddy);
     renderGearRoster();
     const actionItems=itemUseCatalog.filter(item=>itemUseQuantity(item.id)>0),actionName=item=>getGear(item.id)?"穿戴到当前伙伴":item.id==="net"?"训练用网（战斗中仍可捕获）":item.id==="herb"?"恢复当前伙伴":item.id==="meal"?"恢复全队":item.id==="reforgeStone"?"重铸当前伙伴装备":item.id==="skillDust"||item.id==="deepEcho"?"强化专属技能":item.id==="levelCore"||item.id==="starCore"?"提升伙伴等级":item.id==="gearScrap"?"攻击训练 + 经验":cookIngredientElements[item.id]?"去五行料理屋煮料理":"伙伴成长道具";
-    $("itemActions").innerHTML = `<p class="item-target-note">对当前伙伴「${esc(buddy.name)}」使用；先在下方伙伴列表切换目标。</p>${actionItems.length?actionItems.map(item=>`<button class="item-button" data-use-item="${item.id}" type="button">${item.icon||"✦"} ${esc(item.id==="net"?"捕获网":item.name)} ×${itemUseQuantity(item.id)} · ${actionName(item)}</button>`).join(""):`<small>当前没有可用道具。可在商店购买成长道具、材料或装备。</small>`}`;
+    $("itemActions").innerHTML = `<p class="item-target-note">对当前伙伴「${esc(buddy.name)}」使用；先在下方伙伴列表切换目标。</p>${actionItems.length?actionItems.map(item=>`<button class="item-button" data-use-item="${item.id}" type="button"><span class="item-button-icon">${item.icon||"✦"}</span><span class="item-button-main"><span class="item-button-name">${esc(item.id==="net"?"捕获网":item.name)}</span><span class="item-button-desc">${actionName(item)}</span></span><span class="item-button-count">×${itemUseQuantity(item.id)}</span></button>`).join(""):`<small>当前没有可用道具。可在商店购买成长道具、材料或装备。</small>`}`;
     document.querySelectorAll("[data-use-item]").forEach(button=>button.addEventListener("click",()=>useItem(button.dataset.useItem)));
     $("teamSwitcher").innerHTML = data.team.map((member,index) => `<button class="switch-chip ${index===data.active?"active":""}" data-type="${esc(member.type||"")}" data-team="${index}" type="button"><span class="switch-portrait">${companionPortrait(member)}${elementBadge(member.type)}</span> ${esc(member.name)} · Lv.${member.level}</button>`).join("");
     document.querySelectorAll("[data-team]").forEach((button) => button.addEventListener("click", () => { data.active=Number(button.dataset.team); save(); render(); }));
