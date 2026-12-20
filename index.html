@@ -1722,6 +1722,31 @@ body:has(#gameScreen:not(.hidden)):has(#panelJourney:not(.hidden)) #exploreButto
   .move{min-height:56px}
   .move[data-move="attack"],.move[data-move="skill"],.move[data-move="combo"],.move[data-move="burst"],.move[data-move="ultimate"]{min-height:72px}
 }
+
+/* 图鉴卡片缩小：组内三列小卡，头像与徽章收紧，一屏看更多伙伴。 */
+.dex-group-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px}
+.dex-group .dex-item{box-sizing:border-box;min-width:0;max-width:100%;min-height:112px;padding:8px 4px 7px;border-radius:15px;display:flex;flex-flow:row wrap;align-items:center;align-content:flex-start;justify-content:center;column-gap:4px;row-gap:2px;overflow:hidden}
+.dex-group .dex-portrait{flex:0 0 44px;width:44px;height:44px}
+.dex-group .dex-emoji{font-size:28px;line-height:1}
+.dex-group .dex-portrait .element-corner{top:-3px;right:-4px;width:16px;height:16px;font-size:9px}
+.dex-group .dex-unknown-mark{right:-4px;top:-4px;font-size:14px}
+.dex-group .dex-name{flex:1 1 100%;width:100%;min-width:0;margin:1px 0 0;font-size:15px!important;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dex-group .dex-rarity{margin:0;padding:1px 6px;font-size:11px!important;line-height:1.35;white-space:nowrap}
+.dex-group .dex-stars{font-size:11px;letter-spacing:0;line-height:1.35;white-space:nowrap}
+.dex-group .boss-floor-badge{max-width:100%;margin:0;font-size:11px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dex-group .collection-status{flex:1 1 100%;width:100%;margin:0;font-size:11px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dex-group .dex-variant-tag{flex:1 1 100%;width:100%;max-width:100%;margin:0;padding:0;font-size:10.5px!important;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:370px){
+  .dex-group-grid{gap:6px;padding:8px}
+  .dex-group .dex-item{min-height:108px;padding:7px 2px 6px;column-gap:3px}
+  .dex-group .dex-portrait{flex-basis:40px;width:40px;height:40px}
+  .dex-group .dex-emoji{font-size:26px}
+  .dex-group .dex-portrait .element-corner{width:15px;height:15px;font-size:8.5px}
+  .dex-group .dex-name{font-size:14px!important}
+  .dex-group .dex-rarity,.dex-group .dex-stars,.dex-group .boss-floor-badge{font-size:10.5px!important}
+  .dex-group .collection-status{font-size:10.5px}
+  .dex-group .dex-variant-tag{font-size:10px!important}
+}
 </style>
 <script src="./audio-manager.js"></script>
 <script src="./partner-voice-lines.js"></script>
