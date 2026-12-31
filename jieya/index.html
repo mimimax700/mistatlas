@@ -1,0 +1,496 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>雾岛解压玩具</title>
+<style>html,body{margin:0;height:100%;background:#f7ead9;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}canvas{display:block;margin:0 auto}</style>
+</head><body><canvas id="c"></canvas><script>
+// 雾岛解压玩具：原创解压玩具屋（6 关），Feed 与详情共用引擎
+const TOYS = [
+  { n: '花瓣泡泡', icon: '🌸', hint: '点一点花瓣，把凸起按下去', task: '按完 8 片花瓣', c1: '#ffb7d5', c2: '#ff7fb0', deep: '#e7548c' },
+  { n: '粉红果冻', icon: '🍮', hint: '按住压扁，松手看它弹', task: '深压 5 次', c1: '#ffc2d9', c2: '#ff8fb8', deep: '#e7548c' },
+  { n: '彩虹风车', icon: '🎡', hint: '左右拖动，把风车转起来', task: '转满 3 圈', c1: '#ffd166', c2: '#ff9e6d', deep: '#e07b39' },
+  { n: '戳戳云朵', icon: '☁️', hint: '戳破云朵上的小泡泡', task: '戳破 10 个泡泡', c1: '#ffffff', c2: '#cfe8ff', deep: '#7fb2e5' },
+  { n: '摇摇布丁', icon: '🍮', hint: '左右摇晃，让布丁扭起来', task: '摇晃 12 次', c1: '#ffe3a3', c2: '#ffb84d', deep: '#d98a1f' },
+  { n: '星星拉伸', icon: '⭐', hint: '拖住星星拉长，松手弹回去', task: '拉伸 5 次', c1: '#fff3b0', c2: '#ffd60a', deep: '#d9a400' },
+];
+
+
+
+const sndPop = a => a.playPop('jelly');
+const sndBoing = a => a.playTone('boing');
+const sndWin = a => a.playTone('win');
+const tone = (a) => a.playPop('soft');
+
+
+const _gc = new Map();
+function LG(ctx, x0, y0, x1, y1, stops) {
+  const k = 'L' + [x0,y0,x1,y1].join(',') + stops.flat().join(',');
+  if (!_gc.has(k)) { const g = ctx.createLinearGradient(x0,y0,x1,y1); stops.forEach(s=>g.addColorStop(s[0],s[1])); _gc.set(k,g); }
+  return _gc.get(k);
+}
+function RG(ctx, x0, y0, r0, x1, y1, r1, stops) {
+  const k = 'R' + [x0,y0,r0,x1,y1,r1].map(v=>Math.round(v)).join(',') + stops.flat().join(',');
+  if (!_gc.has(k)) { const g = ctx.createRadialGradient(x0,y0,r0,x1,y1,r1); stops.forEach(s=>g.addColorStop(s[0],s[1])); _gc.set(k,g); }
+  return _gc.get(k);
+}
+
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function star(ctx, x, y, r, rot) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = rot + i * Math.PI / 5 - Math.PI / 2, rad = i % 2 ? r * 0.45 : r;
+    const px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad;
+    i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+  }
+  ctx.closePath();
+}
+function face(ctx, x, y, s, t, happy) {
+  const blink = (t % 3.4) > 3.22 ? 0.12 : 1;
+  ctx.fillStyle = 'rgba(255,120,150,0.55)';
+  ctx.beginPath(); ctx.ellipse(x - 52 * s, y + 16 * s, 20 * s, 12 * s, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x + 52 * s, y + 16 * s, 20 * s, 12 * s, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#4a2c2a';
+  ctx.beginPath(); ctx.ellipse(x - 30 * s, y - 6 * s, 7 * s, 10 * s * blink, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x + 30 * s, y - 6 * s, 7 * s, 10 * s * blink, 0, 0, 7); ctx.fill();
+  if (blink > 0.5) {
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(x - 27 * s, y - 10 * s, 2.6 * s, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 33 * s, y - 10 * s, 2.6 * s, 0, 7); ctx.fill();
+  }
+  ctx.strokeStyle = '#4a2c2a'; ctx.lineWidth = 4 * s; ctx.lineCap = 'round';
+  ctx.beginPath();
+  if (happy) ctx.arc(x, y + 8 * s, 16 * s, 0.15 * Math.PI, 0.85 * Math.PI);
+  else ctx.arc(x, y + 14 * s, 11 * s, 0.2 * Math.PI, 0.8 * Math.PI);
+  ctx.stroke();
+}
+function gloss(ctx, x, y, w, h, a) {
+  ctx.save(); ctx.globalAlpha = a == null ? 0.55 : a; ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.ellipse(x, y, w, h, -0.5, 0, 7); ctx.fill(); ctx.restore();
+}
+
+function unlocked(app, i) { return i === 0 || app.state.collected.includes(i - 1) || app.state.collected.includes(i); }
+
+function createGame(feedMode) {
+  let app = null, t = 0, level = -1, done = 0, target = 8, celebrate = 0, parts = [], floats = [];
+  let petals = [], squash = 0, squashV = 0, holding = false, holdDepth = 0;
+  let angle = 0, angV = 0, spun = 0, bubbles = [], shakeN = 0, lastDir = 0, wob = 0, wobV = 0;
+  let drag = null, stretch = { x: 0, y: 0 }, stretchV = { x: 0, y: 0 }, pulling = false;
+  let tray = [], card = null, btnMute = null, btnReset = null, entry = null, toyC = { x: 360, y: 700, r: 230 };
+
+  function resetLevel() {
+    const lv = app.state.idx;
+    petals = Array.from({ length: 8 }, () => ({ down: false, anim: 0 }));
+    bubbles = Array.from({ length: 10 }, (_, i) => {
+      const a = i / 10 * Math.PI * 2, rad = 60 + (i % 3) * 62;
+      return { dx: Math.cos(a) * rad * 1.25, dy: Math.sin(a) * rad * 0.72 - 20, r: 34 + (i % 4) * 7, popped: false, anim: 0 };
+    });
+    done = 0; target = [8, 5, 3, 10, 12, 5][lv];
+    squash = 0; squashV = 0; holding = false; holdDepth = 0;
+    angle = 0; angV = 0; spun = 0; shakeN = 0; lastDir = 0; wob = 0; wobV = 0;
+    stretch = { x: 0, y: 0 }; stretchV = { x: 0, y: 0 }; pulling = false; celebrate = 0;
+  }
+  function layout() {
+    const box = app.box; if (!box) return;
+    const cx = (box.left + box.right) / 2, bw = box.right - box.left, bh = box.bottom - box.top;
+    toyC = { x: cx, y: box.top + bh * (feedMode ? 0.46 : 0.44), r: Math.min(240, bw * 0.36) };
+    const trayY = box.bottom - (feedMode ? 250 : 150), slot = Math.min(104, (bw - 48) / 6);
+    tray = TOYS.map((_, i) => ({ x: cx - slot * 3 + slot * i + slot / 2, y: trayY, w: slot - 12, h: 104, i }));
+    card = { x: box.left + 28, y: trayY - 168, w: 330, h: 138 };
+    btnMute = { x: box.right - 116, y: box.top + 26, w: 88, h: 88 };
+    btnReset = { x: box.right - 216, y: box.top + 26, w: 88, h: 88 };
+    if (feedMode) {
+      const e = app.placeCenteredHitbox({ width: 420, height: 96, preferredY: box.bottom - 84, hardMinWidth: 240, minHeight: 88, bottomGap: 24 });
+      entry = { left: e.x, top: e.y, width: e.width, height: e.height };
+    }
+  }
+  function burst(x, y, colors, n) {
+    for (let i = 0; i < (n || 26); i++) {
+      const a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 420;
+      parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 200, t: 0, r: 8 + Math.random() * 14, c: colors[i % colors.length], star: Math.random() < 0.5, rot: Math.random() * 6 });
+    }
+  }
+  function progress(n) {
+    done = Math.min(target, done + n);
+    if (done >= target && celebrate === 0) {
+      celebrate = 0.001;
+      const lv = app.state.idx;
+      if (!app.state.collected.includes(lv)) { app.state.collected.push(lv); app.saveState(); }
+      sndWin(app); app.vibrate();
+      burst(toyC.x, toyC.y, ['#ffd60a', '#ff8fb8', '#fff', '#8ecbff'], 46);
+      floats.push({ x: toyC.x, y: toyC.y - toyC.r - 40, t: 0, text: lv < 5 ? '过关啦！解锁新玩具' : '全部通关！太解压了' });
+    }
+  }
+  function remaining() {
+    const lv = app.state.idx;
+    if (lv === 2) return Math.max(0, Math.ceil((target - spun) * 10) / 10) + ' 圈';
+    return Math.max(0, target - done) + (lv === 0 ? ' 片' : lv === 3 ? ' 个' : ' 次');
+  }
+
+  return {
+    mount(a) { app = a; level = a.state.idx; if (feedMode) { a.state.idx = Math.min(a.state.idx, 5); } resetLevel(); layout(); },
+    unmount() { app = null; holding = false; pulling = false; drag = null; },
+    onLayout() { layout(); },
+    cancelPress() { holding = false; pulling = false; drag = null; },
+    update(dt) {
+      if (!app) return false;
+      t += dt;
+      if (level !== app.state.idx) { level = app.state.idx; resetLevel(); }
+      const lv = app.state.idx;
+      petals.forEach(p => p.anim = Math.min(1, p.anim + dt * 6));
+      bubbles.forEach(b => b.anim = Math.min(1, b.anim + dt * 6));
+      if (lv === 1) {
+        if (holding) { squash += (1 - squash) * (1 - Math.exp(-dt / 0.32)); holdDepth = Math.max(holdDepth, squash); }
+        else { squashV += (-squash * 90 - squashV * 7) * dt; squash += squashV * dt; }
+      }
+      if (lv === 2) {
+        angle += angV * dt; spun += Math.abs(angV * dt) / (Math.PI * 2);
+        angV *= Math.exp(-dt * 0.55);
+        if (spun >= target && celebrate === 0) progress(target);
+        done = Math.min(target, Math.floor(spun * 10) / 10);
+      }
+      if (lv === 4) { wobV += (-wob * 70 - wobV * 5) * dt; wob += wobV * dt; }
+      if (lv === 5 && !pulling) {
+        stretchV.x += (-stretch.x * 110 - stretchV.x * 8) * dt;
+        stretchV.y += (-stretch.y * 110 - stretchV.y * 8) * dt;
+        stretch.x += stretchV.x * dt; stretch.y += stretchV.y * dt;
+      }
+      if (celebrate > 0) {
+        celebrate += dt;
+        if (Math.random() < dt * 14) burst(toyC.x + (Math.random() - 0.5) * 360, toyC.y - 120 + Math.random() * 160, ['#ffd60a', '#ff8fb8', '#fff'], 5);
+        if (celebrate > 2.4) {
+          celebrate = 0;
+          if (!feedMode && app.state.idx < 5) { app.state.idx += 1; app.saveState(); level = app.state.idx; resetLevel(); }
+          else resetLevel();
+        }
+      }
+      for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 620 * dt; q.rot += dt * 5; if (q.t > 1.25) parts.splice(i, 1); }
+      for (let i = floats.length - 1; i >= 0; i--) { floats[i].t += dt; floats[i].y -= dt * 55; if (floats[i].t > 2) floats.splice(i, 1); }
+      return true;
+    },
+    onPointer(type, p, e) {
+      if (!app || !app.box) return;
+      layout();
+      const lv = app.state.idx;
+      const inBtn = b => b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+      if (type === 'pointerdown') {
+        if (inBtn(btnMute)) { app.toggleMusic(); app.invalidate(); return; }
+        if (inBtn(btnReset)) { resetLevel(); sndPop(app); app.invalidate(); return; }
+        for (const s of tray) {
+          if (Math.abs(p.x - s.x) <= s.w / 2 && Math.abs(p.y - s.y) <= s.h / 2) {
+            if (feedMode) return 'enter-detail';
+            if (unlocked(app, s.i)) { app.state.idx = s.i; app.saveState(); level = s.i; resetLevel(); sndPop(app); }
+            else { floats.push({ x: s.x, y: s.y - 90, t: 0, text: '先过上一关解锁' }); tone(app, 220, 160, 0.15, 'square', 0.06); }
+            app.invalidate(); return;
+          }
+        }
+        drag = { id: e.pointerId, x: p.x, y: p.y, lx: p.x, lt: t };
+        const dx = p.x - toyC.x, dy = p.y - toyC.y, dist = Math.hypot(dx, dy);
+        if (lv === 0) {
+          for (let i = 0; i < 8; i++) {
+            const a = i / 8 * Math.PI * 2 - Math.PI / 2;
+            const px = toyC.x + Math.cos(a) * toyC.r * 0.78, py = toyC.y + Math.sin(a) * toyC.r * 0.78;
+            if (Math.hypot(p.x - px, p.y - py) < toyC.r * 0.42 && !petals[i].down) {
+              petals[i].down = true; petals[i].anim = 0; sndPop(app); app.vibrate();
+              burst(px, py, ['#ffb7d5', '#fff', '#ffd60a'], 10); progress(1);
+              app.invalidate(); return;
+            }
+          }
+          if (dist < toyC.r * 0.5) { sndBoing(app); app.vibrate(); }
+        } else if (lv === 1 && dist < toyC.r * 1.25) {
+          holding = true; holdDepth = 0; tone(app, 300, 140, 0.2, 'sine', 0.12); app.vibrate();
+        } else if (lv === 3) {
+          for (const b of bubbles) {
+            if (!b.popped && Math.hypot(p.x - (toyC.x + b.dx), p.y - (toyC.y + b.dy)) < b.r + 26) {
+              b.popped = true; b.anim = 0; sndPop(app); app.vibrate();
+              burst(toyC.x + b.dx, toyC.y + b.dy, ['#cfe8ff', '#fff', '#ffd60a'], 9); progress(1);
+              app.invalidate(); return;
+            }
+          }
+        } else if (lv === 5 && dist < toyC.r * 1.3) {
+          pulling = true; drag.sx = stretch.x; drag.sy = stretch.y;
+        }
+        app.invalidate(); return;
+      }
+      if (!drag || e.pointerId !== drag.id) return;
+      if (type === 'pointermove' && !feedMode) {
+        const mvx = p.x - drag.lx, dtm = Math.max(0.016, t - drag.lt);
+        if (lv === 2) { angV = Math.max(-16, Math.min(16, angV + mvx * 0.045)); if (Math.abs(mvx) > 26) tone(app, 500 + Math.abs(angV) * 40, 700, 0.06, 'sine', 0.05); }
+        if (lv === 4) {
+          wobV += mvx * 0.55;
+          const dir = mvx > 14 ? 1 : mvx < -14 ? -1 : 0;
+          if (dir && lastDir && dir !== lastDir) { shakeN++; sndBoing(app); app.vibrate(); progress(1); }
+          if (dir) lastDir = dir;
+        }
+        if (lv === 5 && pulling) {
+          stretch.x = Math.max(-260, Math.min(260, drag.sx + (p.x - drag.x)));
+          stretch.y = Math.max(-200, Math.min(240, drag.sy + (p.y - drag.y)));
+        }
+        drag.lx = p.x; drag.lt = t; app.invalidate(); return;
+      }
+      if (type === 'pointerup' || type === 'pointercancel') {
+        const wasDrag = drag; drag = null;
+        if (feedMode && entry && p.x >= entry.left && p.x <= entry.left + entry.width && p.y >= entry.top && p.y <= entry.top + entry.height) return 'enter-detail';
+        if (lv === 1 && holding) {
+          holding = false; squashV = -holdDepth * 7; sndBoing(app); app.vibrate();
+          burst(toyC.x, toyC.y - 90, ['#ffc2d9', '#fff'], 10);
+          if (holdDepth > 0.62) progress(1);
+          else floats.push({ x: toyC.x, y: toyC.y - toyC.r - 30, t: 0, text: '再压深一点' });
+        }
+        if (lv === 5 && pulling) {
+          pulling = false; sndBoing(app); app.vibrate();
+          if (Math.hypot(stretch.x, stretch.y) > 130) progress(1);
+          else floats.push({ x: toyC.x, y: toyC.y - toyC.r - 30, t: 0, text: '再拉长一点' });
+        }
+        app.invalidate();
+      }
+    },
+    render(ctx) {
+      if (!app) return;
+      const W = app.W, H = app.H, font = app.font;
+      const bg = LG(ctx,0,0,0,H,[[0,'#fdf3e3'],[0.62,'#f7ead9'],[1,'#eeddc4']]);
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      // 影棚背景：柔光圆 + 地面
+      const rg = RG(ctx,W/2,H*0.42,60,W/2,H*0.42,560,[[0,'rgba(255,255,255,0.85)'],[1,'rgba(255,255,255,0)']]);
+      ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(214,183,140,0.35)';
+      ctx.beginPath(); ctx.ellipse(W / 2, H * 0.78, W * 0.72, 150, 0, 0, 7); ctx.fill();
+      if (!app.box) return;
+      layout();
+      const box = app.box, cx = (box.left + box.right) / 2, lv = app.state.idx, toy = TOYS[lv];
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#8a6a4a'; ctx.font = '700 44px ' + font;
+      ctx.fillText('雾岛解压玩具', cx, box.top + 58);
+      ctx.fillStyle = '#b39a7d'; ctx.font = '30px ' + font;
+      ctx.fillText(toy.hint, cx, box.top + 112);
+      // 顶部小按钮
+      for (const [b, label] of [[btnReset, '↺'], [btnMute, app.state.music ? '🔊' : '🔇']]) {
+        ctx.fillStyle = 'rgba(255,255,255,0.85)'; rr(ctx, b.x, b.y, b.w, b.h, 26); ctx.fill();
+        ctx.strokeStyle = 'rgba(190,155,110,0.5)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#8a6a4a'; ctx.font = '40px ' + font; ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2 + 2);
+      }
+      // 玩具软阴影
+      const bob = Math.sin(t * 2) * 6;
+      ctx.fillStyle = 'rgba(160,120,80,0.28)';
+      ctx.beginPath(); ctx.ellipse(toyC.x, toyC.y + toyC.r * 1.12, toyC.r * 0.92, 34, 0, 0, 7); ctx.fill();
+
+      ctx.save(); ctx.translate(toyC.x, toyC.y + bob);
+      if (lv === 0) {
+        const gold = celebrate > 0;
+        for (let i = 0; i < 8; i++) {
+          const a = i / 8 * Math.PI * 2 - Math.PI / 2;
+          const px = Math.cos(a) * toyC.r * 0.78, py = Math.sin(a) * toyC.r * 0.78;
+          const down = petals[i].down, k = petals[i].anim;
+          const popScale = down ? 1 - 0.22 * k : 1 + Math.sin(t * 2.4 + i) * 0.02;
+          ctx.save(); ctx.translate(px, py); ctx.rotate(a + Math.PI / 2); ctx.scale(popScale, popScale);
+          const g = RG(ctx,-18,-34,8,0,0,105, gold?[[0,'#fff3b0'],[1,'#f5b301']]:down?[[0,'#e88bb2'],[1,'#c94f83']]:[[0,'#ffd3e6'],[1,'#ff8fb8']]);
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.ellipse(0, 0, 74, 102, 0, 0, 7); ctx.fill();
+          ctx.strokeStyle = 'rgba(199,79,131,0.35)'; ctx.lineWidth = 3; ctx.stroke();
+          // 泡泡凸/凹
+          const bg2 = RG(ctx,-14,down?16:-20,6,0,0,58, down?[[0,'rgba(150,45,90,0.55)'],[0.75,'rgba(199,79,131,0.25)'],[1,'rgba(255,255,255,0.35)']]:[[0,'rgba(255,255,255,0.95)'],[0.55,'rgba(255,183,213,0.55)'],[1,'rgba(231,84,140,0.28)']]);
+          ctx.fillStyle = bg2;
+          ctx.beginPath(); ctx.ellipse(0, down ? 8 : -6, 46, 58, 0, 0, 7); ctx.fill();
+          if (!down) gloss(ctx, -20, -38, 20, 10, 0.8);
+          ctx.restore();
+        }
+        const cg = RG(ctx,-30,-40,10,0,0,130,[[0,'#fff8d6'],[1,'#ffcf5c']]);
+        ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0, 118, 0, 7); ctx.fill();
+        ctx.strokeStyle = 'rgba(217,164,0,0.4)'; ctx.lineWidth = 3; ctx.stroke();
+        gloss(ctx, -44, -58, 34, 16, 0.7);
+        face(ctx, 0, 6, 1.15, t, celebrate > 0);
+      } else if (lv === 1) {
+        const sq = Math.max(-0.35, Math.min(1, squash));
+        const sx = 1 + sq * 0.42, sy = 1 - sq * 0.45;
+        ctx.scale(sx, sy);
+        const g = LG(ctx,0,-220,0,220,[[0,'rgba(255,214,232,0.92)'],[0.55,'rgba(255,150,190,0.88)'],[1,'rgba(240,100,155,0.92)']]);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(-185, 190);
+        ctx.bezierCurveTo(-205, 40, -165, -150, -70, -205);
+        ctx.bezierCurveTo(0, -240, 90, -225, 145, -160);
+        ctx.bezierCurveTo(205, -70, 200, 90, 185, 190);
+        ctx.quadraticCurveTo(0, 225, -185, 190);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(214,80,135,0.45)'; ctx.lineWidth = 4; ctx.stroke();
+        // 果冻内气泡
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        [[-95, 60, 16], [80, 110, 12], [40, -60, 10], [-40, 140, 9], [115, -20, 8]].forEach(b => { ctx.beginPath(); ctx.arc(b[0], b[1], b[2], 0, 7); ctx.fill(); });
+        gloss(ctx, -82, -128, 58, 24, 0.75);
+        gloss(ctx, 96, 40, 22, 46, 0.3);
+        face(ctx, 0, 18, 1.35, t, holding || celebrate > 0);
+        // 樱桃梗
+        ctx.strokeStyle = '#7a4a21'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, -222); ctx.quadraticCurveTo(26, -262, 58, -268); ctx.stroke();
+        ctx.fillStyle = '#8fd18b';
+        ctx.beginPath(); ctx.ellipse(76, -262, 34, 16, -0.4, 0, 7); ctx.fill();
+      } else if (lv === 2) {
+        ctx.strokeStyle = '#c9a06c'; ctx.lineWidth = 16; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, 40); ctx.lineTo(0, 250); ctx.stroke();
+        const cols = [['#ffb7d5', '#ff7fb0'], ['#ffe29a', '#ffb84d'], ['#b5e7c8', '#5fbf8f'], ['#bde0fe', '#6db3f2'], ['#e3c8ff', '#b388ff'], ['#ffc8a2', '#ff9e6d']];
+        ctx.save(); ctx.rotate(angle);
+        for (let i = 0; i < 6; i++) {
+          ctx.save(); ctx.rotate(i * Math.PI / 3);
+          const g = LG(ctx,0,0,0,-235,[[0,cols[i][0]],[1,cols[i][1]]]);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(96, -60, 108, -170, 30, -238);
+          ctx.bezierCurveTo(-34, -190, -30, -70, 0, 0);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 3; ctx.stroke();
+          gloss(ctx, 26, -150, 16, 42, 0.45);
+          ctx.restore();
+        }
+        ctx.restore();
+        const cg = RG(ctx,-16,-20,6,0,0,72,[[0,'#fff8d6'],[1,'#ffcf5c']]);
+        ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0, 66, 0, 7); ctx.fill();
+        face(ctx, 0, 2, 0.72, t, Math.abs(angV) > 3 || celebrate > 0);
+      } else if (lv === 3) {
+        const puffs = [[-150, 40, 105], [-70, -55, 125], [45, -80, 140], [150, -10, 115], [95, 75, 110], [-45, 85, 120], [0, 0, 145]];
+        for (const pf of puffs) {
+          const g = RG(ctx,pf[0]-30,pf[1]-40,12,pf[0],pf[1],pf[2],[[0,'#ffffff'],[0.75,'#eef6ff'],[1,'#cfe4fb']]);
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(pf[0], pf[1], pf[2], 0, 7); ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(190,215,245,0.5)';
+        ctx.beginPath(); ctx.ellipse(0, 128, 215, 52, 0, 0, 7); ctx.fill();
+        for (const b of bubbles) {
+          if (b.popped) {
+            ctx.strokeStyle = 'rgba(127,178,229,' + (0.55 * b.anim) + ')'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(b.dx, b.dy, b.r * (0.7 + b.anim * 0.45), 0, 7); ctx.stroke();
+          } else {
+            const g = RG(ctx,b.dx-b.r*0.35,b.dy-b.r*0.4,4,b.dx,b.dy,b.r,[[0,'rgba(255,255,255,0.98)'],[0.6,'rgba(189,224,254,0.75)'],[1,'rgba(109,179,242,0.55)']]);
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.dx, b.dy, b.r * (1 + Math.sin(t * 3 + b.dx) * 0.03), 0, 7); ctx.fill();
+            gloss(ctx, b.dx - b.r * 0.35, b.dy - b.r * 0.42, b.r * 0.32, b.r * 0.16, 0.9);
+          }
+        }
+        face(ctx, 0, 42, 1.05, t, celebrate > 0);
+      } else if (lv === 4) {
+        const lean = Math.max(-0.4, Math.min(0.4, wob * 0.06));
+        ctx.rotate(lean); ctx.scale(1 + Math.abs(lean) * 0.25, 1 - Math.abs(lean) * 0.18);
+        const g = LG(ctx,0,-190,0,210,[[0,'#fff0c2'],[0.5,'#ffd98a'],[1,'#ffb84d']]);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(-190, 195);
+        ctx.bezierCurveTo(-200, 30, -150, -130, -60, -175);
+        ctx.bezierCurveTo(20, -205, 120, -185, 165, -110);
+        ctx.bezierCurveTo(205, -30, 198, 110, 190, 195);
+        ctx.quadraticCurveTo(0, 228, -190, 195);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(217,138,31,0.45)'; ctx.lineWidth = 4; ctx.stroke();
+        // 焦糖顶
+        const cg2 = LG(ctx,0,-210,0,-60,[[0,'#e8a34c'],[1,'#c97b24']]);
+        ctx.fillStyle = cg2;
+        ctx.beginPath();
+        ctx.moveTo(-158, -108);
+        ctx.bezierCurveTo(-120, -185, -40, -205, 30, -196);
+        ctx.bezierCurveTo(110, -188, 158, -150, 168, -96);
+        ctx.bezierCurveTo(120, -70, 96, -118, 58, -88);
+        ctx.bezierCurveTo(20, -58, -6, -112, -48, -84);
+        ctx.bezierCurveTo(-92, -56, -118, -96, -158, -108);
+        ctx.fill();
+        gloss(ctx, -88, -40, 30, 70, 0.5);
+        face(ctx, 0, 52, 1.3, t, Math.abs(wob) > 1.2 || celebrate > 0);
+        // 盘子
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.ellipse(0, 212, 240, 40, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = 'rgba(190,155,110,0.5)'; ctx.lineWidth = 3; ctx.stroke();
+      } else {
+        const pull = Math.hypot(stretch.x, stretch.y);
+        ctx.translate(stretch.x * 0.55, stretch.y * 0.55);
+        ctx.rotate(Math.atan2(stretch.y, stretch.x) * 0.12 + Math.sin(t * 2) * 0.03);
+        ctx.scale(1 + pull / 420, 1 - pull / 900);
+        const g = RG(ctx,-40,-60,16,0,0,240,[[0,'#fffbe0'],[0.55,'#ffe873'],[1,'#ffc61a']]);
+        ctx.fillStyle = g; star(ctx, 0, 0, 228, 0); ctx.fill();
+        ctx.strokeStyle = 'rgba(217,164,0,0.5)'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.stroke();
+        gloss(ctx, -62, -96, 44, 20, 0.75);
+        face(ctx, 0, 16, 1.25, t, pulling || celebrate > 0);
+      }
+      ctx.restore();
+
+      // 粒子
+      for (const q of parts) {
+        ctx.globalAlpha = Math.max(0, 1 - q.t / 1.1); ctx.fillStyle = q.c;
+        if (q.star) { star(ctx, q.x, q.y, q.r, q.rot); ctx.fill(); }
+        else { ctx.beginPath(); ctx.arc(q.x, q.y, q.r * 0.55, 0, 7); ctx.fill(); }
+      }
+      ctx.globalAlpha = 1;
+      for (const f of floats) {
+        ctx.globalAlpha = Math.max(0, 1 - f.t / 2);
+        ctx.font = '700 42px ' + font; ctx.fillStyle = '#c94f83';
+        ctx.fillText(f.text, f.x, f.y);
+      }
+      ctx.globalAlpha = 1;
+
+      // 任务卡（左下）
+      ctx.fillStyle = 'rgba(255,255,255,0.92)'; rr(ctx, card.x, card.y, card.w, card.h, 28); ctx.fill();
+      ctx.strokeStyle = 'rgba(190,155,110,0.45)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#8a6a4a'; ctx.font = '700 34px ' + font;
+      ctx.fillText('第 ' + (lv + 1) + ' 关 · ' + toy.n, card.x + 26, card.y + 40);
+      ctx.fillStyle = '#b39a7d'; ctx.font = '29px ' + font;
+      ctx.fillText(toy.task, card.x + 26, card.y + 82);
+      ctx.fillStyle = '#c94f83'; ctx.font = '700 32px ' + font;
+      ctx.fillText(celebrate > 0 ? '完成啦 ★' : '还剩 ' + remaining(), card.x + 26, card.y + 118);
+      // 进度条
+      const pw = card.w - 52, ratio = Math.min(1, (lv === 2 ? spun : done) / target);
+      ctx.fillStyle = 'rgba(238,221,196,0.9)'; rr(ctx, card.x + 26, card.y + card.h - 18, pw, 10, 5); ctx.fill();
+      ctx.fillStyle = '#ff8fb8'; if (ratio > 0) { rr(ctx, card.x + 26, card.y + card.h - 18, pw * ratio, 10, 5); ctx.fill(); }
+      ctx.textAlign = 'center';
+      if (lv < 5) {
+        ctx.fillStyle = '#b39a7d'; ctx.font = '28px ' + font;
+        ctx.fillText('下一关解锁：' + TOYS[lv + 1].icon + ' ' + TOYS[lv + 1].n, cx + 120, card.y + 40);
+      }
+
+      // 底部玩具托盘
+      const trayTop = tray[0].y - 66;
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      rr(ctx, tray[0].x - tray[0].w / 2 - 14, trayTop, (tray[5].x + tray[5].w / 2) - (tray[0].x - tray[0].w / 2) + 28, 132, 34); ctx.fill();
+      ctx.strokeStyle = 'rgba(190,155,110,0.4)'; ctx.lineWidth = 2; ctx.stroke();
+      for (const s of tray) {
+        const un = unlocked(app, s.i), cur = s.i === lv, got = app.state.collected.includes(s.i);
+        ctx.fillStyle = cur ? '#ffe3ee' : 'rgba(255,255,255,0.9)';
+        rr(ctx, s.x - s.w / 2, s.y - 52, s.w, 104, 24); ctx.fill();
+        ctx.strokeStyle = cur ? '#ff7fb0' : 'rgba(190,155,110,0.35)'; ctx.lineWidth = cur ? 4 : 2; ctx.stroke();
+        ctx.globalAlpha = un ? 1 : 0.45;
+        ctx.font = '46px ' + font;
+        ctx.fillText(un ? TOYS[s.i].icon : '🔒', s.x, s.y - 14);
+        ctx.fillStyle = un ? '#8a6a4a' : '#b39a7d'; ctx.font = '24px ' + font;
+        ctx.fillText(TOYS[s.i].n.slice(0, 4), s.x, s.y + 32);
+        ctx.globalAlpha = 1;
+        if (got) { ctx.fillStyle = '#f5b301'; ctx.font = '28px ' + font; ctx.fillText('★', s.x + s.w / 2 - 16, s.y - 38); }
+      }
+
+      if (feedMode && entry) {
+        ctx.fillStyle = '#ff7fb0'; rr(ctx, entry.left, entry.top, entry.width, entry.height, 48); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.35)'; rr(ctx, entry.left + 8, entry.top + 6, entry.width - 16, entry.height / 2 - 6, 40); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = '700 40px ' + font;
+        ctx.fillText('进入玩具屋 · 6 种解压玩具', entry.left + entry.width / 2, entry.top + entry.height / 2 + 2);
+      }
+    },
+  };
+}
+
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+let W=720,H=1560,scale=1,ox=0,oy=0;
+function resize(){const dpr=Math.min(devicePixelRatio||1,2);canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';scale=Math.min(canvas.width/W,canvas.height/H);ox=(canvas.width-W*scale)/2;oy=(canvas.height-H*scale)/2;}
+addEventListener('resize',resize);resize();
+let saved={};try{saved=JSON.parse(localStorage.getItem('jieya')||'{}')}catch(e){}
+const state={idx:saved.idx||0,collected:saved.collected||[],vibrate:true,music:saved.music!==false};
+let AC=null;
+function beep(f0,f1,d,type){if(!state.music)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+d);g.gain.setValueAtTime(0.2,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+0.02);}catch(e){}}
+const app={W,H,state,font:'"PingFang SC","Microsoft YaHei",sans-serif',
+ get box(){return{left:24,top:24,right:W-24,bottom:H-24}},
+ saveState(){try{localStorage.setItem('jieya',JSON.stringify(state))}catch(e){}},
+ playPop(){beep(620,180,0.12)},playTone(n){if(n==='win'){[660,880,1100,1320].forEach((f,i)=>setTimeout(()=>beep(f,f,0.22,'triangle'),i*90))}else beep(160,520,0.28,'triangle')},
+ toggleMusic(){state.music=!state.music;app.saveState()},toggleVibrate(){},
+ vibrate(){if(navigator.vibrate)navigator.vibrate(18)},invalidate(){},
+ placeCenteredHitbox(s){return{x:W/2-s.width/2,y:s.preferredY-s.height/2,width:s.width,height:s.height}}};
+const game=createGame(false);game.mount(app);
+function pt(e){return{x:(e.clientX*(canvas.width/innerWidth)-ox)/scale,y:(e.clientY*(canvas.height/innerHeight)-oy)/scale}}
+for(const ty of['pointerdown','pointermove','pointerup','pointercancel'])
+ canvas.addEventListener(ty,e=>{e.preventDefault();game.onPointer(ty,pt(e),e)});
+let last=performance.now();
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;game.update(dt);
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#f7ead9';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.setTransform(scale,0,0,scale,ox,oy);game.render(ctx);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></body></html>
