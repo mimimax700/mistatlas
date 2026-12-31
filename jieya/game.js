@@ -353,10 +353,26 @@ export function createGame(canvas, opts = {}) {
         else { a = new Audio('assets/' + name + '.mp3'); sfxPool[name].push(a); }
       }
       a.volume = vol; a.playbackRate = rate; a.currentTime = 0;
-      const p = a.play(); if (p && p.catch) p.catch(() => {});
+      const p = a.play(); if (p && p.catch) p.catch(() => synth(name, rate));
     } catch (e) { /* 无音频环境 */ }
   }
-  function audio() { /* 首次点按解锁音频，预制文件按需播放 */ }
+  let AC = null;
+  function synth(name, rate) {
+    try {
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === 'suspended') AC.resume();
+      const notes = name === 'win' ? [523, 659, 784, 1046] : [name === 'boing' ? 170 : 580 * rate];
+      notes.forEach((f, i) => {
+        const o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime + i * 0.095;
+        o.type = name === 'win' ? 'triangle' : 'sine';
+        o.frequency.setValueAtTime(f, t0);
+        o.frequency.exponentialRampToValueAtTime(name === 'boing' ? 460 : Math.max(120, f * 0.3), t0 + 0.28);
+        g.gain.setValueAtTime(0.22, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.3);
+        o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0 + 0.32);
+      });
+    } catch (e) { /* ignore */ }
+  }
+  function audio() { /* 首次点按解锁音频 */ }
   const sndPop = () => playSfx('pop', 0.95, 0.92 + Math.random() * 0.2);
   const sndBoing = () => playSfx('boing', 0.9, 0.95 + Math.random() * 0.12);
   const sndWin = () => playSfx('win', 0.9, 1);
