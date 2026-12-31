@@ -230,7 +230,7 @@ const BUILDERS = [buildFlower, buildJelly, buildWindmill, buildCloud, buildPuddi
 // ---------- 主游戏 ----------
 export function createGame(canvas, opts = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -341,26 +341,25 @@ export function createGame(canvas, opts = {}) {
     }
   }
 
-  // ---------- 声音 ----------
-  let AC = null;
-  function audio() {
-    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* 无音频 */ } }
-    if (AC && AC.state === 'suspended') AC.resume();
-    return AC;
+  // ---------- 声音（预制音频） ----------
+  const sfxPool = {};
+  function playSfx(name, vol = 0.9, rate = 1) {
+    if (muted) return;
+    try {
+      if (!sfxPool[name]) sfxPool[name] = [];
+      let a = sfxPool[name].find(x => x.paused || x.ended);
+      if (!a) {
+        if (sfxPool[name].length >= 3) a = sfxPool[name][0];
+        else { a = new Audio('assets/' + name + '.mp3'); sfxPool[name].push(a); }
+      }
+      a.volume = vol; a.playbackRate = rate; a.currentTime = 0;
+      const p = a.play(); if (p && p.catch) p.catch(() => {});
+    } catch (e) { /* 无音频环境 */ }
   }
-  function tone(f0, f1, dur, type = 'sine', vol = 0.2) {
-    if (muted) return; const ac = audio(); if (!ac) return;
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(f0, ac.currentTime);
-    o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), ac.currentTime + dur);
-    g.gain.setValueAtTime(vol, ac.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
-    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + dur + 0.02);
-  }
-  const sndPop = () => { tone(560 + Math.random() * 180, 150, 0.15, 'sine', 0.3); tone(1500, 950, 0.05, 'triangle', 0.06); };
-  const sndBoing = () => tone(170, 460, 0.34, 'sine', 0.24);
-  const sndWin = () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, f, 0.24, 'triangle', 0.16), i * 95));
+  function audio() { /* 首次点按解锁音频，预制文件按需播放 */ }
+  const sndPop = () => playSfx('pop', 0.95, 0.92 + Math.random() * 0.2);
+  const sndBoing = () => playSfx('boing', 0.9, 0.95 + Math.random() * 0.12);
+  const sndWin = () => playSfx('win', 0.9, 1);
   const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* ignore */ } };
 
   // ---------- 关卡 ----------
@@ -575,14 +574,14 @@ export function createGame(canvas, opts = {}) {
       if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU;
       state.angle += d; state.angVel = d * 9; state.turns += Math.abs(d) / TAU;
       state.drag.a = a; hudDirty = true;
-      if (Math.abs(d) > 0.35) tone(500 + Math.random() * 300, 300, 0.06, 'triangle', 0.05);
+      if (Math.abs(d) > 0.35) playSfx('pop', 0.25, 1.5);
       if (state.turns >= 3) complete();
     } else if (level === 4) {
       const dx = p.x - state.lastX;
       if (Math.abs(dx) > 26) {
         const dir = Math.sign(dx);
         if (state.dir && dir !== state.dir) {
-          state.count++; tone(320 + state.count * 28, 190, 0.1, 'sine', 0.15); buzz(8); hudDirty = true;
+          state.count++; playSfx('pop', 0.5, 0.8 + state.count * 0.05); buzz(8); hudDirty = true;
           if (state.count >= 12) complete();
         }
         state.dir = dir; state.lastX = p.x;
@@ -601,7 +600,7 @@ export function createGame(canvas, opts = {}) {
         state.count++; sndBoing(); buzz(28); hudDirty = true;
         burst(new THREE.Vector3(0, 1.6, 0.6), 16, true);
         if (state.count >= 3) complete();
-      } else tone(420, 210, 0.12, 'sine', 0.15);
+      } else playSfx('pop', 0.5, 0.75);
     }
     if (level === 2) state.drag = null;
     if (level === 5 && state.stretching) {
