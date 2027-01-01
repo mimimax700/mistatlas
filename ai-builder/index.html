@@ -26,7 +26,10 @@ iframe{width:100%;height:680px;border:1px solid var(--line);border-radius:16px;b
 .pv-head{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 12px}
 .pv-head b{font-size:15px}.pv-head span{font-size:12px;color:var(--muted)}
 .hint{font-size:13px;color:var(--muted);line-height:1.7;margin:16px 0 0}
-footer{max-width:1180px;margin:auto;padding:0 22px 40px;color:var(--muted);font-size:13px}
+footer{max-width:1180px;margin:auto;padding:0 22px 40px;color:var(--muted);font-size:13px;line-height:1.8}
+footer p{margin:6px 0}
+.inquiry{margin-top:14px;padding:14px 16px;background:#eef4f0;border-radius:14px;font-size:14px;line-height:1.75;color:var(--ink)}
+.inquiry a{color:var(--brand);font-weight:700}
 @media(prefers-reduced-motion:reduce){.rise,.rise2{animation:none}html{scroll-behavior:auto}button{transition:none}}
 </style></head>
 <body>
@@ -48,9 +51,13 @@ footer{max-width:1180px;margin:auto;padding:0 22px 40px;color:var(--muted);font-
 <button onclick="gen()">生成网站</button>
 <div class="row"><button class="alt" onclick="download()">下载 HTML</button><button class="alt" onclick="openPreview()">全屏预览</button></div>
 <p class="hint">免费版生成静态站文件，可部署到任意空间。需要域名、后台管理、在线询盘和 SEO 运营，可升级企业版。</p>
+<div class="inquiry"><p style="margin:0">想要正式版？双语企业站 $145 起，含后台自己改、<a href="https://shuipobelt.com" target="_blank" rel="noopener">水泊胶带 shuipobelt.com</a> 是实站案例。在 Fiverr 找 <a href="https://www.fiverr.com/liusheng7520/build-a-bilingual-english-chinese-business-website-for-your-company" target="_blank" rel="noopener">liusheng7520</a> 私信我，先聊需求再下单。</p>
+<p style="margin:8px 0 0">Want the full version? Bilingual business websites from $145, with an admin panel you update yourself. Live example: <a href="https://shuipobelt.com" target="_blank" rel="noopener">shuipobelt.com</a>. Message <a href="https://www.fiverr.com/liusheng7520/build-a-bilingual-english-chinese-business-website-for-your-company" target="_blank" rel="noopener">liusheng7520</a> on Fiverr first — no order needed to ask.</p></div>
 </section>
 <section class="card rise2"><div class="pv-head"><b>实时预览</b><span>改完左边，点生成即可</span></div><iframe id="pv" title="预览"></iframe></section></div>
-<footer>AI 建站 · 中英双语 · 产品 / 关于 / 联系 / SEO</footer>
+<footer><p>AI 建站 · 中英双语 · 产品 / 关于 / 联系 / SEO</p>
+<p>隐私：你填的公司信息只在你的浏览器里生成预览和下载文件，本页不收集、不上传这些内容。托管服务可能记录常规访问日志。<br>Privacy: What you type stays in your browser to build the preview and download. This page does not collect or upload it. The host may keep standard access logs.</p>
+<p>条款：免费预览为模板生成效果，正式版含后台、域名上线与 SEO 另行确认；下载文件可自由部署，内容准确性由使用者负责。<br>Terms: The free preview is template-generated. The full version (admin panel, domain launch, SEO) is confirmed separately. Downloaded files are yours to deploy; content accuracy is yours to check.</p></footer>
 <script>
 let siteHTML='';
 const $=id=>document.getElementById(id);
